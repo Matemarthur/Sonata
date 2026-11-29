@@ -1,0 +1,456 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+Item {
+    id: root
+
+    signal addFolderRequested()
+
+    readonly property var detail: library.detail
+    readonly property bool inDetail: detail.kind !== undefined
+    readonly property int pad: 28
+    property int selectedIndex: -1
+
+    readonly property real flex: Math.max(240, width - 2 * pad - 44 - 38 - 60 - 56 - 74)
+    readonly property real wTitle: flex * 0.36
+    readonly property real wArtist: flex * 0.24
+    readonly property real wAlbum: flex * 0.26
+    readonly property real wGenre: flex * 0.14
+
+    function backLabel() {
+        var k = detail.kind
+        return k === "album" ? "Álbumes" : (k === "artist" ? "Artistas" : "Géneros")
+    }
+
+    component HeadCell: Item {
+        id: cell
+        property string label: ""
+        property string sortKey: ""
+        property bool alignRight: false
+        height: 30
+
+        Row {
+            x: cell.alignRight ? cell.width - width : 0
+            height: parent.height
+            spacing: 3
+
+            Text {
+                width: Math.min(implicitWidth, cell.width - 17)
+                anchors.verticalCenter: parent.verticalCenter
+                text: cell.label
+                color: library.sortField === cell.sortKey && cell.sortKey !== "" ? Theme.text : Theme.textDim
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.6
+                elide: Text.ElideRight
+            }
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: cell.sortKey !== "" && library.sortField === cell.sortKey
+                name: library.sortAscending ? "chevron-up" : "chevron-down"
+                size: 14
+                color: Theme.accent
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: cell.sortKey !== ""
+            cursorShape: Qt.PointingHandCursor
+            onClicked: library.sortBy(cell.sortKey)
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ------------------------------------------------------------- encabezado
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.inDetail ? 216 : 96
+
+            // vista normal
+            Item {
+                anchors.fill: parent
+                visible: !root.inDetail
+
+                Column {
+                    anchors.left: parent.left
+                    anchors.leftMargin: root.pad
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Text {
+                        text: library.viewTitle
+                        color: Theme.text
+                        font.pixelSize: 28
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        text: library.search !== "" ? "Resultados para “" + library.search + "”" : library.statsText
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                    }
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pad
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
+                    visible: list.count > 0
+
+                    PillButton { text: "Reproducir"; icon: "play"; accent: true; onClicked: library.playAll(false) }
+                    PillButton { text: "Aleatorio"; icon: "shuffle"; onClicked: library.playAll(true) }
+                }
+            }
+
+            // vista de detalle (álbum, artista, género)
+            Item {
+                anchors.fill: parent
+                visible: root.inDetail
+
+                Row {
+                    x: root.pad - 8
+                    y: 12
+                    spacing: 0
+
+                    IconButton {
+                        icon: "chevron-left"
+                        iconSize: 20
+                        color: Theme.textDim
+                        onClicked: library.back()
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.inDetail ? root.backLabel() : ""
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: library.back()
+                        }
+                    }
+                }
+
+                Cover {
+                    id: bigCover
+                    x: root.pad
+                    y: 52
+                    width: 148
+                    height: 148
+                    source: root.detail.art || ""
+                    iconSize: 56
+                }
+
+                Column {
+                    anchors.left: bigCover.right
+                    anchors.leftMargin: 24
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pad
+                    anchors.verticalCenter: bigCover.verticalCenter
+                    spacing: 6
+
+                    Text {
+                        width: parent.width
+                        text: root.detail.title || ""
+                        color: Theme.text
+                        font.pixelSize: 30
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        width: parent.width
+                        visible: root.detail.kind === "album"
+                        text: root.detail.subtitle || ""
+                        color: Theme.accent
+                        font.pixelSize: 17
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        width: parent.width
+                        text: root.detail.kind === "album"
+                              ? ((root.detail.year > 0 ? root.detail.year + "  ·  " : "") + library.statsText)
+                              : (root.detail.subtitle || "")
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Item { width: 1; height: 6 }
+                    Row {
+                        spacing: 10
+                        PillButton { text: "Reproducir"; icon: "play"; accent: true; onClicked: library.playAll(false) }
+                        PillButton { text: "Aleatorio"; icon: "shuffle"; onClicked: library.playAll(true) }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------- columnas
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 30
+            visible: list.count > 0
+
+            Row {
+                x: root.pad
+                height: parent.height
+
+                HeadCell { width: 44; label: "#"; sortKey: root.inDetail && root.detail.kind === "album" ? "track_no" : "" }
+                Item { width: 38; height: 30 }
+                HeadCell { width: root.wTitle; label: "TÍTULO"; sortKey: "title" }
+                HeadCell { width: root.wArtist; label: "ARTISTA"; sortKey: "artist" }
+                HeadCell { width: root.wAlbum; label: "ÁLBUM"; sortKey: "album" }
+                HeadCell { width: root.wGenre; label: "GÉNERO"; sortKey: "genre" }
+                HeadCell { width: 60; label: "AÑO"; sortKey: "year" }
+                HeadCell { width: 56; label: "REP."; sortKey: "play_count"; alignRight: true }
+                HeadCell { width: 74; label: "TIEMPO"; sortKey: "duration"; alignRight: true }
+            }
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                x: root.pad
+                width: parent.width - 2 * root.pad
+                height: 1
+                color: Theme.border
+            }
+        }
+
+        // ------------------------------------------------------------- lista
+        ListView {
+            id: list
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            model: library.trackModel
+            boundsBehavior: Flickable.StopAtBounds
+            reuseItems: true
+            ScrollBar.vertical: ThinScrollBar {}
+
+            delegate: Rectangle {
+                id: row
+                required property var model
+                required property int index
+
+                readonly property bool isCurrent: player.currentTrack.id === model.id
+                readonly property bool hot: rowMouse.containsMouse || favBtn.hovered
+
+                width: list.width
+                height: 34
+                color: index === root.selectedIndex
+                       ? Theme.rowSelected
+                       : (hot ? Theme.rowHover : (index % 2 === 1 ? Theme.rowAlt : "transparent"))
+
+                MouseArea {
+                    id: rowMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: function (m) {
+                        root.selectedIndex = row.index
+                        if (m.button === Qt.RightButton) {
+                            var p = rowMouse.mapToItem(Overlay.overlay, m.x, m.y)
+                            menu.row = row.index
+                            menu.entries = [
+                                { id: "play", label: "Reproducir", icon: "play" },
+                                { id: "next", label: "Reproducir a continuación", icon: "next" },
+                                { id: "queue", label: "Agregar a la cola", icon: "queue" },
+                                { sep: true },
+                                { id: "fav", icon: row.model.favorite ? "heart-outline" : "heart",
+                                  label: row.model.favorite ? "Quitar de favoritas" : "Marcar como favorita" }
+                            ]
+                            menu.openAt(p.x, p.y)
+                        }
+                    }
+                    onDoubleClicked: library.playRow(row.index)
+                }
+
+                Row {
+                    x: root.pad
+                    height: parent.height
+
+                    Item {
+                        width: 44
+                        height: row.height
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !row.isCurrent && !row.hot
+                            text: root.inDetail && root.detail.kind === "album" && row.model.track_no > 0
+                                  ? row.model.track_no : row.index + 1
+                            color: Theme.textFaint
+                            font.pixelSize: 12
+                        }
+                        Icon {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: row.isCurrent || row.hot
+                            name: row.isCurrent ? (player.playing ? "volume" : "pause") : "play"
+                            size: 16
+                            color: row.isCurrent ? Theme.accent : Theme.textDim
+                        }
+                    }
+
+                    Item {
+                        width: 38
+                        height: row.height
+
+                        IconButton {
+                            id: favBtn
+                            anchors.centerIn: parent
+                            visible: row.model.favorite || row.hot
+                            icon: row.model.favorite ? "heart" : "heart-outline"
+                            iconSize: 16
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            active: row.model.favorite
+                            onClicked: library.toggleFavoriteRow(row.index)
+                        }
+                    }
+
+                    Text {
+                        width: root.wTitle - 10
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        text: row.model.title
+                        color: row.isCurrent ? Theme.accent : Theme.text
+                        font.pixelSize: 13
+                        font.weight: row.isCurrent ? Font.DemiBold : Font.Normal
+                        elide: Text.ElideRight
+                    }
+                    Item { width: 10; height: 1 }
+                    Text {
+                        width: root.wArtist - 10
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        text: row.model.artist
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Item { width: 10; height: 1 }
+                    Text {
+                        width: root.wAlbum - 10
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        text: row.model.album
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Item { width: 10; height: 1 }
+                    Text {
+                        width: root.wGenre - 10
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        text: row.model.genre
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Item { width: 10; height: 1 }
+                    Text {
+                        width: 60
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        text: row.model.year > 0 ? row.model.year : ""
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        width: 56
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: Text.AlignRight
+                        text: row.model.play_count > 0 ? row.model.play_count : ""
+                        color: Theme.textFaint
+                        font.pixelSize: 12
+                    }
+                    Text {
+                        width: 74
+                        height: row.height
+                        verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: Text.AlignRight
+                        text: Theme.fmtTime(row.model.duration)
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                    }
+                }
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------- vacío
+    Column {
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: 40
+        spacing: 14
+        visible: list.count === 0 && !library.scanning
+
+        Icon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            name: library.hasLibrary ? "search" : "note"
+            size: 56
+            color: Theme.textFaint
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: library.hasLibrary
+                  ? (library.search !== "" ? "Sin resultados para “" + library.search + "”" : "No hay canciones aquí todavía")
+                  : "Tu biblioteca está vacía"
+            color: Theme.text
+            font.pixelSize: 18
+            font.weight: Font.DemiBold
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: !library.hasLibrary
+            text: "Agrega la carpeta donde guardas tu música y Sonata la organizará."
+            color: Theme.textDim
+            font.pixelSize: 13
+        }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 10
+            visible: !library.hasLibrary
+
+            PillButton {
+                visible: library.defaultMusicFolder !== ""
+                text: "Usar mi carpeta de música"
+                icon: "folder"
+                accent: true
+                onClicked: library.addFolder(library.defaultMusicFolder)
+            }
+            PillButton {
+                text: "Elegir carpeta…"
+                icon: "folder"
+                accent: library.defaultMusicFolder === ""
+                onClicked: root.addFolderRequested()
+            }
+        }
+    }
+
+    Text {
+        anchors.centerIn: parent
+        visible: list.count === 0 && library.scanning
+        text: "Leyendo tu música…"
+        color: Theme.textDim
+        font.pixelSize: 15
+    }
+
+    RowMenu {
+        id: menu
+        onTriggered: function (id) {
+            if (id === "play") library.playRow(row)
+            else if (id === "next") library.playNextRow(row)
+            else if (id === "queue") library.enqueueRow(row)
+            else if (id === "fav") library.toggleFavoriteRow(row)
+        }
+    }
+}

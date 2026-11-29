@@ -1,0 +1,113 @@
+import QtQuick
+import QtQuick.Controls
+
+// Lista reutilizable para Artistas y Géneros.
+Item {
+    id: root
+    property string title: ""
+    property var listModel
+    property string nameField: "artist"
+    property string iconName: "artist"
+    property string emptyText: ""
+    property var describe: function (m) { return "" }
+    signal opened(string name)
+
+    readonly property int pad: 28
+
+    ListView {
+        id: list
+        anchors.fill: parent
+        clip: true
+        model: root.listModel
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ThinScrollBar {}
+
+        header: Item {
+            width: list.width
+            height: 96
+
+            Column {
+                anchors.left: parent.left
+                anchors.leftMargin: root.pad
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Text {
+                    text: root.title
+                    color: Theme.text
+                    font.pixelSize: 28
+                    font.weight: Font.Bold
+                }
+                Text {
+                    text: library.search !== "" ? "Resultados para “" + library.search + "”" : library.statsText
+                    color: Theme.textDim
+                    font.pixelSize: 13
+                }
+            }
+        }
+
+        delegate: Rectangle {
+            id: row
+            required property var model
+            required property int index
+            width: list.width
+            height: 62
+            color: rowMouse.containsMouse ? Theme.rowHover : (index % 2 === 1 ? Theme.rowAlt : "transparent")
+
+            Cover {
+                id: thumb
+                x: root.pad
+                anchors.verticalCenter: parent.verticalCenter
+                width: 44
+                height: 44
+                source: row.model.art || ""
+                iconSize: 18
+            }
+
+            Text {
+                anchors.left: thumb.right
+                anchors.leftMargin: 16
+                anchors.right: meta.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                text: row.model[root.nameField]
+                color: Theme.text
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+
+            Text {
+                id: meta
+                anchors.right: parent.right
+                anchors.rightMargin: root.pad
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.describe(row.model)
+                color: Theme.textDim
+                font.pixelSize: 13
+            }
+
+            MouseArea {
+                id: rowMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.opened(row.model[root.nameField])
+            }
+        }
+    }
+
+    Column {
+        anchors.centerIn: parent
+        spacing: 12
+        visible: list.count === 0 && !library.scanning
+
+        Icon { anchors.horizontalCenter: parent.horizontalCenter; name: root.iconName; size: 52; color: Theme.textFaint }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: library.search !== "" ? "Sin resultados para “" + library.search + "”" : root.emptyText
+            color: Theme.text
+            font.pixelSize: 17
+            font.weight: Font.DemiBold
+        }
+    }
+}
