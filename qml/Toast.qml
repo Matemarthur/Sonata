@@ -14,7 +14,7 @@ Rectangle {
     width: Math.min(parent.width - 60, label.implicitWidth + 40)
     height: 40
     radius: 20
-    color: "#262b34"
+    color: Theme.toast
     border.color: Theme.border
     opacity: 0
     visible: opacity > 0

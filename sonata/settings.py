@@ -13,9 +13,15 @@ DEFAULTS = {
     "eq_enabled": False,
     "eq_bands": [0.0] * 10,
     "eq_preamp": 0.0,
-    "eq_preset": "Plano",
+    "eq_preset": "flat",
     "replaygain": "no",  # no | track | album
     "folders": [],
+    "theme": "dark",  # system | dark | midnight | light
+    "accent": "orange",
+    "cover_accent": True,
+    "language": "auto",  # auto | es | en
+    "scan_on_start": True,
+    "show_spectrum": True,
 }
 
 

@@ -37,7 +37,7 @@ Canvas {
         var gr = ctx.createLinearGradient(0, base + 3, 0, height)
         gr.addColorStop(0, Qt.rgba(color.r, color.g, color.b, 0.22))
         gr.addColorStop(1, Qt.rgba(color.r, color.g, color.b, 0.0))
-        var cap = Qt.rgba(Math.min(1, color.r + 0.35), Math.min(1, color.g + 0.35), Math.min(1, color.b + 0.35), 0.95)
+        var cap = Theme.isLight ? Qt.darker(color, 1.35) : Qt.rgba(Math.min(1, color.r + 0.35), Math.min(1, color.g + 0.35), Math.min(1, color.b + 0.35), 0.95)
 
         for (var i = 0; i < n; i++) {
             var x = i * (bw + gap)

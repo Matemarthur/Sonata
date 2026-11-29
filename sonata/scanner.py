@@ -57,7 +57,7 @@ def read_tags(path: str) -> dict | None:
     tags = audio.tags
     stem = Path(path).stem
     title = _first(tags, "title", "Title", "TITLE") or stem
-    artist = _first(tags, "artist", "Author", "ARTIST") or "Artista desconocido"
+    artist = _first(tags, "artist", "Author", "ARTIST")
     album = _first(tags, "album", "WM/AlbumTitle", "ALBUM")
     albumartist = _first(tags, "albumartist", "WM/AlbumArtist", "ALBUMARTIST") or artist
     return {
@@ -160,10 +160,11 @@ class ScanThread(QThread):
     progress = Signal(int, int)  # hechos, total
     finishedScan = Signal(int, int, int)  # nuevas, actualizadas, eliminadas
 
-    def __init__(self, db_path: Path, folders: list[str], parent=None):
+    def __init__(self, db_path: Path, folders: list[str], missing: list[str] | None = None, parent=None):
         super().__init__(parent)
         self._db_path = db_path
         self._folders = list(folders)
+        self._missing = [m.rstrip(os.sep) for m in (missing or [])]
         self._cancel = False
 
     def cancel(self):
@@ -176,7 +177,7 @@ class ScanThread(QThread):
                 for name in files:
                     if os.path.splitext(name)[1].lower() in AUDIO_EXTENSIONS:
                         found.append(os.path.join(root, name))
-        return found
+        return list(dict.fromkeys(found))  # sin duplicados si hay carpetas anidadas
 
     def run(self):
         conn = sqlite3.connect(self._db_path, timeout=30)
@@ -254,7 +255,11 @@ class ScanThread(QThread):
                     self.progress.emit(i, total)
             if not self._cancel:
                 seen = set(files)
-                gone = [p for p in known if p not in seen]
+                # lo que está en una carpeta no disponible (p. ej. un disco desconectado) se conserva
+                gone = [
+                    p for p in known
+                    if p not in seen and not any(p.startswith(m + os.sep) for m in self._missing)
+                ]
                 for p in gone:
                     conn.execute("DELETE FROM tracks WHERE path = ?", (p,))
                 removed = len(gone)

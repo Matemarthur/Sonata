@@ -13,8 +13,8 @@ Item {
         anchors.fill: parent
         visible: !root.ready
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#2c313c" }
-            GradientStop { position: 1.0; color: "#171a20" }
+            GradientStop { position: 0.0; color: Theme.ph1 }
+            GradientStop { position: 1.0; color: Theme.ph2 }
         }
     }
 
@@ -23,7 +23,7 @@ Item {
         visible: !root.ready
         name: "note"
         size: root.iconSize
-        color: "#4b5260"
+        color: Theme.phIcon
     }
 
     Image {
@@ -42,7 +42,7 @@ Item {
         anchors.fill: parent
         visible: root.framed
         color: "transparent"
-        border.color: Qt.rgba(1, 1, 1, 0.10)
+        border.color: Theme.frame
         border.width: 1
     }
 }

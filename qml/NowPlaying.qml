@@ -7,12 +7,12 @@ Item {
 
     readonly property var t: player.currentTrack
     readonly property bool hasTrack: t.title !== undefined
-    readonly property color accent: player.accent
+    readonly property color accent: (prefs.coverAccent && player.hasCoverAccent) ? player.accent : Theme.accent
 
     signal closeRequested()
 
     // --- fondo: portada difuminada (reescalada desde una miniatura) ------------------
-    Rectangle { anchors.fill: parent; color: "#0a0b0e" }
+    Rectangle { anchors.fill: parent; color: Theme.npBg }
 
     Image {
         anchors.fill: parent
@@ -20,16 +20,16 @@ Item {
         sourceSize: Qt.size(24, 24)
         fillMode: Image.PreserveAspectCrop
         smooth: true
-        opacity: 0.6
+        opacity: Theme.npCover
         visible: status === Image.Ready
     }
 
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0.04, 0.045, 0.06, 0.30) }
-            GradientStop { position: 0.65; color: Qt.rgba(0.04, 0.045, 0.06, 0.82) }
-            GradientStop { position: 1.0; color: Qt.rgba(0.04, 0.045, 0.06, 0.96) }
+            GradientStop { position: 0.0; color: Qt.rgba(Theme.npBg.r, Theme.npBg.g, Theme.npBg.b, 0.30) }
+            GradientStop { position: 0.65; color: Qt.rgba(Theme.npBg.r, Theme.npBg.g, Theme.npBg.b, 0.82) }
+            GradientStop { position: 1.0; color: Qt.rgba(Theme.npBg.r, Theme.npBg.g, Theme.npBg.b, 0.96) }
         }
     }
 
@@ -73,7 +73,7 @@ Item {
                 Layout.fillWidth: true
 
                 Text {
-                    text: "REPRODUCIENDO AHORA"
+                    text: Tr.t("np.title").toUpperCase()
                     color: root.accent
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -82,7 +82,7 @@ Item {
                 Item { Layout.fillWidth: true }
                 IconButton {
                     icon: "chevron-down"
-                    tip: "Volver a la biblioteca"
+                    tip: Tr.t("np.back")
                     onClicked: root.closeRequested()
                 }
             }
@@ -91,7 +91,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: root.hasTrack ? root.t.title : "Nada en reproducción"
+                text: root.hasTrack ? root.t.title : Tr.t("np.nothing")
                 color: Theme.text
                 font.pixelSize: 34
                 font.weight: Font.Bold
@@ -103,7 +103,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 visible: root.hasTrack
-                text: root.t.artist || ""
+                text: Tr.artist(root.t.artist || "")
                 color: root.accent
                 font.pixelSize: 21
                 font.weight: Font.DemiBold
@@ -130,7 +130,7 @@ Item {
                     iconSize: 22
                     active: root.t.favorite === true
                     activeColor: root.accent
-                    tip: "Favorita"
+                    tip: Tr.t("tb.favorite")
                     onClicked: library.toggleCurrentFavorite()
                 }
 
@@ -157,7 +157,7 @@ Item {
             Row {
                 spacing: 8
                 Repeater {
-                    model: ["Espectro", "Ecualizador", "Cola"]
+                    model: [Tr.t("np.tab.spectrum"), Tr.t("np.tab.eq"), Tr.t("np.tab.queue")]
                     delegate: PillButton {
                         required property string modelData
                         required property int index
@@ -177,8 +177,19 @@ Item {
                 Layout.minimumHeight: 150
                 currentIndex: root.tab
 
-                Spectrum {
-                    color: root.accent
+                Item {
+                    Spectrum {
+                        anchors.fill: parent
+                        visible: prefs.showSpectrum
+                        color: root.accent
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        visible: !prefs.showSpectrum
+                        text: Tr.t("np.spectrum_off")
+                        color: Theme.textDim
+                        font.pixelSize: 14
+                    }
                 }
                 EqPanel { accent: root.accent }
                 QueuePanel { accent: root.accent }
@@ -226,14 +237,14 @@ Item {
                     iconSize: 22
                     active: player.shuffle
                     activeColor: root.accent
-                    tip: "Aleatorio"
+                    tip: Tr.t("tb.shuffle")
                     onClicked: player.shuffle = !player.shuffle
                 }
                 IconButton {
                     icon: "prev"
                     iconSize: 30
                     color: Theme.text
-                    tip: "Anterior"
+                    tip: Tr.t("tb.prev")
                     onClicked: player.previous()
                 }
                 Rectangle {
@@ -248,7 +259,7 @@ Item {
                         anchors.centerIn: parent
                         name: player.playing ? "pause" : "play"
                         size: 34
-                        color: "#14100c"
+                        color: Theme.readableOn(root.accent)
                     }
                     MouseArea {
                         id: playMouse
@@ -262,7 +273,7 @@ Item {
                     icon: "next"
                     iconSize: 30
                     color: Theme.text
-                    tip: "Siguiente"
+                    tip: Tr.t("tb.next")
                     onClicked: player.next()
                 }
                 IconButton {
@@ -270,7 +281,7 @@ Item {
                     iconSize: 22
                     active: player.repeat !== 0
                     activeColor: root.accent
-                    tip: "Repetir"
+                    tip: Tr.t("tb.repeat")
                     onClicked: player.cycleRepeat()
                 }
 

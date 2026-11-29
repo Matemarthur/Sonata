@@ -11,35 +11,36 @@ Popup {
     padding: 24
     closePolicy: Popup.CloseOnEscape
 
+    // las etiquetas se calculan con Tr.t, así que cambian solas al cambiar de idioma
     readonly property var fieldDefs: [
-        { label: "Género", key: "genre", kind: "text" },
-        { label: "Artista", key: "artist", kind: "text" },
-        { label: "Álbum", key: "album", kind: "text" },
-        { label: "Título", key: "title", kind: "text" },
-        { label: "Año", key: "year", kind: "num" },
-        { label: "Reproducciones", key: "play_count", kind: "num" },
-        { label: "Es favorita", key: "favorite", kind: "bool" },
-        { label: "Agregada en los últimos N días", key: "added_days", kind: "days" },
-        { label: "Reproducida en los últimos N días", key: "played_days", kind: "days" }
+        { label: Tr.t("field.genre"), key: "genre", kind: "text" },
+        { label: Tr.t("field.artist"), key: "artist", kind: "text" },
+        { label: Tr.t("field.album"), key: "album", kind: "text" },
+        { label: Tr.t("field.title"), key: "title", kind: "text" },
+        { label: Tr.t("field.year"), key: "year", kind: "num" },
+        { label: Tr.t("field.plays"), key: "play_count", kind: "num" },
+        { label: Tr.t("field.favorite"), key: "favorite", kind: "bool" },
+        { label: Tr.t("field.added_days"), key: "added_days", kind: "days" },
+        { label: Tr.t("field.played_days"), key: "played_days", kind: "days" }
     ]
     readonly property var textOps: [
-        { label: "contiene", value: "contains" },
-        { label: "es", value: "is" },
-        { label: "empieza con", value: "starts" }
+        { label: Tr.t("op.contains"), value: "contains" },
+        { label: Tr.t("op.is"), value: "is" },
+        { label: Tr.t("op.starts"), value: "starts" }
     ]
     readonly property var numOps: [
-        { label: "mayor que", value: "gt" },
-        { label: "menor que", value: "lt" },
-        { label: "igual a", value: "eq" }
+        { label: Tr.t("op.gt"), value: "gt" },
+        { label: Tr.t("op.lt"), value: "lt" },
+        { label: Tr.t("op.eq"), value: "eq" }
     ]
     readonly property var orderDefs: [
-        { label: "Título", key: "title" },
-        { label: "Artista", key: "artist" },
-        { label: "Álbum", key: "album" },
-        { label: "Año", key: "year" },
-        { label: "Más reproducidas", key: "play_count" },
-        { label: "Agregadas recientemente", key: "added_at" },
-        { label: "Reproducidas recientemente", key: "last_played" }
+        { label: Tr.t("field.title"), key: "title" },
+        { label: Tr.t("field.artist"), key: "artist" },
+        { label: Tr.t("field.album"), key: "album" },
+        { label: Tr.t("field.year"), key: "year" },
+        { label: Tr.t("order.plays"), key: "play_count" },
+        { label: Tr.t("order.added"), key: "added_at" },
+        { label: Tr.t("order.played"), key: "last_played" }
     ]
 
     property int fieldIndex: 0
@@ -64,38 +65,38 @@ Popup {
 
     background: Rectangle {
         radius: 14
-        color: "#181b21"
+        color: Theme.dialog
         border.color: Theme.border
     }
 
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
+    Overlay.modal: Rectangle { color: Theme.scrim }
 
     contentItem: ColumnLayout {
         spacing: 14
 
         Text {
-            text: "Nueva playlist inteligente"
+            text: Tr.t("smart.title")
             color: Theme.text
             font.pixelSize: 19
             font.weight: Font.Bold
         }
         Text {
             Layout.fillWidth: true
-            text: "Se actualiza sola: cualquier canción que cumpla la regla aparece en ella."
+            text: Tr.t("smart.desc")
             color: Theme.textDim
             font.pixelSize: 13
             wrapMode: Text.WordWrap
         }
 
-        Text { text: "Nombre"; color: Theme.textDim; font.pixelSize: 12; Layout.topMargin: 4 }
+        Text { text: Tr.t("smart.name"); color: Theme.textDim; font.pixelSize: 12; Layout.topMargin: 4 }
         Field {
             id: nameField
             Layout.fillWidth: true
             radius: 8
-            placeholder: "Ej. Rock de los 90"
+            placeholder: Tr.t("smart.name_ph")
         }
 
-        Text { text: "Canciones donde…"; color: Theme.textDim; font.pixelSize: 12; Layout.topMargin: 4 }
+        Text { text: Tr.t("smart.where"); color: Theme.textDim; font.pixelSize: 12; Layout.topMargin: 4 }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -118,11 +119,11 @@ Popup {
                 Layout.fillWidth: true
                 radius: 8
                 visible: root.needsValue
-                placeholder: root.fieldDef.kind === "text" ? "Texto" : "Número"
+                placeholder: root.fieldDef.kind === "text" ? Tr.t("smart.value_text") : Tr.t("smart.value_num")
             }
         }
 
-        Text { text: "Ordenar por"; color: Theme.textDim; font.pixelSize: 12; Layout.topMargin: 4 }
+        Text { text: Tr.t("smart.order"); color: Theme.textDim; font.pixelSize: 12; Layout.topMargin: 4 }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -133,7 +134,7 @@ Popup {
                 currentIndex: root.orderIndex
                 onActivated: function (i) { root.orderIndex = i }
             }
-            Text { text: "Límite"; color: Theme.textDim; font.pixelSize: 12 }
+            Text { text: Tr.t("smart.limit"); color: Theme.textDim; font.pixelSize: 12 }
             Field {
                 id: limitField
                 Layout.preferredWidth: 80
@@ -141,7 +142,7 @@ Popup {
                 text: "50"
                 validator: IntValidator { bottom: 0; top: 100000 }
             }
-            Text { text: "(0 = sin límite)"; color: Theme.textFaint; font.pixelSize: 11 }
+            Text { text: Tr.t("smart.limit_hint"); color: Theme.textFaint; font.pixelSize: 11 }
         }
 
         RowLayout {
@@ -150,9 +151,9 @@ Popup {
             spacing: 10
 
             Item { Layout.fillWidth: true }
-            PillButton { text: "Cancelar"; onClicked: root.close() }
+            PillButton { text: Tr.t("common.cancel"); onClicked: root.close() }
             PillButton {
-                text: "Crear playlist"
+                text: Tr.t("smart.create")
                 accent: true
                 onClicked: {
                     var op = root.needsOp ? root.ops[root.opIndex].value : "eq"

@@ -11,7 +11,7 @@ Item {
     property bool active: false
     property bool circle: false
     property color background: "transparent"
-    property color backgroundHover: Qt.rgba(1, 1, 1, 0.07)
+    property color backgroundHover: Theme.hover
     property string tip: ""
     property alias hovered: ma.containsMouse
 

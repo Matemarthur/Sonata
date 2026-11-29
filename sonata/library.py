@@ -1,9 +1,8 @@
-"""Controlador de la biblioteca: secciones, búsqueda, orden, detalle y escaneo."""
+"""Controlador de la biblioteca: secciones, búsqueda, orden, detalle, carpetas y escaneo."""
 from __future__ import annotations
 
 import os
 import random
-from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QStandardPaths, QUrl, Signal, Slot
 
@@ -12,6 +11,7 @@ from .models import DictListModel
 from .player import TRACK_FIELDS, Player
 from .scanner import ScanThread
 from .settings import Settings
+from .translator import I18n
 
 ALBUM_FIELDS = ["album", "artist", "art", "n", "year", "duration"]
 ARTIST_FIELDS = ["artist", "art", "n", "albums"]
@@ -23,6 +23,7 @@ SMART_FIELD_COLUMNS = {
     "year": "year", "play_count": "play_count", "favorite": "favorite",
     "added_days": "added_days", "played_days": "played_days",
 }
+NUMERIC_FIELDS = ("year", "play_count", "favorite", "added_days", "played_days")
 
 
 def _art_url(path: str) -> str:
@@ -42,27 +43,13 @@ def _prep_art(rows: list[dict]) -> list[dict]:
     return rows
 
 
-def _fmt_int(n: int) -> str:
-    return f"{n:,}"
-
-
-def _fmt_duration(seconds: float) -> str:
-    if seconds < 3600:
-        return f"{max(1, round(seconds / 60))} minutos"
-    if seconds < 2 * 86400:
-        return f"{seconds / 3600:.1f} horas"
-    return f"{seconds / 86400:.1f} días"
-
-
-def _fmt_size(size: float) -> str:
-    gb = size / 1024 ** 3
-    if gb >= 1:
-        return f"{gb:.1f} GB"
-    return f"{size / 1024 ** 2:.0f} MB"
+def _like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class Library(QObject):
     sectionChanged = Signal()
+    titleChanged = Signal()
     detailChanged = Signal()
     searchChanged = Signal()
     sortChanged = Signal()
@@ -73,11 +60,12 @@ class Library(QObject):
     smartChanged = Signal()
     toast = Signal(str)
 
-    def __init__(self, db: Database, settings: Settings, player: Player, parent=None):
+    def __init__(self, db: Database, settings: Settings, player: Player, i18n: I18n, parent=None):
         super().__init__(parent)
         self._db = db
         self._settings = settings
         self._player = player
+        self._i18n = i18n
 
         self._tracks = DictListModel(TRACK_FIELDS, self)
         self._albums = DictListModel(ALBUM_FIELDS, self)
@@ -95,11 +83,15 @@ class Library(QObject):
         self._scanning = False
         self._scan_progress = 0.0
         self._scan_thread: ScanThread | None = None
+        self._rescan_pending = False
 
         player.playCounted.connect(self._on_play_counted)
+        i18n.changed.connect(self._on_language_changed)
         self._reload_smart()
         self.refresh()
-        if self._settings.get("folders") and self._db.track_count() == 0:
+        if self._settings.get("folders") and (
+            self._db.track_count() == 0 or self._settings.get("scan_on_start")
+        ):
             self.rescan()
 
     # ----------------------------------------------------------- modelos
@@ -110,20 +102,9 @@ class Library(QObject):
     smartModel = Property(QObject, lambda self: self._smart, constant=True)
 
     # ----------------------------------------------------------- estado
-    def _get_section(self):
-        return self._section
-
-    section = Property(str, _get_section, notify=sectionChanged)
-
-    def _get_smart_id(self):
-        return self._smart_id
-
-    smartId = Property(int, _get_smart_id, notify=sectionChanged)
-
-    def _get_detail(self):
-        return dict(self._detail)
-
-    detail = Property("QVariantMap", _get_detail, notify=detailChanged)
+    section = Property(str, lambda self: self._section, notify=sectionChanged)
+    smartId = Property(int, lambda self: self._smart_id, notify=sectionChanged)
+    detail = Property("QVariantMap", lambda self: dict(self._detail), notify=detailChanged)
 
     def _get_search(self):
         return self._search
@@ -138,50 +119,63 @@ class Library(QObject):
 
     search = Property(str, _get_search, _set_search, notify=searchChanged)
 
-    @Property(str, notify=sectionChanged)
+    @Property(str, notify=titleChanged)
     def viewTitle(self):
         if self._section == "smart":
             playlist = self._db.smart_playlist(self._smart_id)
-            return playlist["name"] if playlist else "Playlist"
-        return "Canciones"
+            return self._smart_name(playlist) if playlist else ""
+        return self._i18n.t("nav.songs")
 
     sortField = Property(str, lambda self: self._sort_field, notify=sortChanged)
     sortAscending = Property(bool, lambda self: self._sort_asc, notify=sortChanged)
     statsText = Property(str, lambda self: self._stats, notify=statsChanged)
     scanning = Property(bool, lambda self: self._scanning, notify=scanningChanged)
     scanProgress = Property(float, lambda self: self._scan_progress, notify=scanProgressChanged)
-    folders = Property("QVariantList", lambda self: list(self._settings.get("folders")), notify=foldersChanged)
     hasLibrary = Property(bool, lambda self: self._db.track_count() > 0, notify=statsChanged)
+
+    @Property("QVariantList", notify=foldersChanged)
+    def foldersInfo(self):
+        """Carpetas configuradas con su número de canciones y si están disponibles."""
+        info = []
+        for folder in self._settings.get("folders"):
+            pattern = _like(folder.rstrip(os.sep)) + os.sep + "%"
+            count = self._db.conn.execute(
+                "SELECT COUNT(*) FROM tracks WHERE path LIKE ? ESCAPE '\\'", (pattern,)
+            ).fetchone()[0]
+            info.append({"path": folder, "count": count, "available": os.path.isdir(folder)})
+        return info
 
     @Property(str, constant=True)
     def defaultMusicFolder(self):
         path = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.MusicLocation)
         return path if path and os.path.isdir(path) else ""
 
-    # ----------------------------------------------------------- navegación
-    @Slot(str)
-    def setSection(self, name: str):
-        self._section = name
-        self._smart_id = 0
-        self._detail = {}
-        self._sort_field = ""
-        self._sort_asc = True
-        self.sectionChanged.emit()
-        self.detailChanged.emit()
-        self.sortChanged.emit()
-        self.refresh()
+    def _on_language_changed(self):
+        self._reload_smart()
+        self._update_stats()
+        self.titleChanged.emit()
+        self.foldersChanged.emit()
 
-    @Slot(int)
-    def openSmart(self, smart_id: int):
-        self._section = "smart"
+    # ----------------------------------------------------------- navegación
+    def _reset_view(self, section: str, smart_id: int = 0):
+        self._section = section
         self._smart_id = smart_id
         self._detail = {}
         self._sort_field = ""
         self._sort_asc = True
         self.sectionChanged.emit()
+        self.titleChanged.emit()
         self.detailChanged.emit()
         self.sortChanged.emit()
         self.refresh()
+
+    @Slot(str)
+    def setSection(self, name: str):
+        self._reset_view(name)
+
+    @Slot(int)
+    def openSmart(self, smart_id: int):
+        self._reset_view("smart", smart_id)
 
     def _open_detail(self, detail: dict):
         self._detail = detail
@@ -204,18 +198,16 @@ class Library(QObject):
     def openArtist(self, artist: str):
         info = next((a for a in self._artists.rows() if a["artist"] == artist), {})
         self._open_detail({
-            "kind": "artist", "title": artist,
-            "subtitle": f"{info.get('albums', 0)} álbumes · {info.get('n', 0)} canciones",
-            "art": info.get("art", ""), "year": 0, "artist": artist,
+            "kind": "artist", "title": artist, "art": info.get("art", ""), "year": 0,
+            "artist": artist, "albums": info.get("albums", 0), "n": info.get("n", 0),
         })
 
     @Slot(str)
     def openGenre(self, genre: str):
         info = next((g for g in self._genres.rows() if g["genre"] == genre), {})
         self._open_detail({
-            "kind": "genre", "title": genre,
-            "subtitle": f"{info.get('n', 0)} canciones", "art": info.get("art", ""),
-            "year": 0, "genre": genre,
+            "kind": "genre", "title": genre, "art": info.get("art", ""), "year": 0,
+            "genre": genre, "n": info.get("n", 0),
         })
 
     @Slot()
@@ -246,7 +238,7 @@ class Library(QObject):
             return "1=1", []
         clauses, params = [], []
         for word in words:
-            like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            like = "%" + _like(word) + "%"
             clauses.append("(" + " OR ".join(f"{f} LIKE ? ESCAPE '\\'" for f in fields) + ")")
             params.extend([like] * len(fields))
         return " AND ".join(clauses), params
@@ -302,27 +294,39 @@ class Library(QObject):
             order = build_order("title", True)
         return self._db.tracks(where, params, order, limit)
 
+    # ----------------------------------------------------------- textos
+    def _fmt_duration(self, seconds: float) -> str:
+        if seconds < 3600:
+            return self._i18n.plural("dur.minutes", max(1, round(seconds / 60)))
+        if seconds < 2 * 86400:
+            return self._i18n.t("dur.hours", f"{seconds / 3600:.1f}")
+        return self._i18n.t("dur.days", f"{seconds / 86400:.1f}")
+
+    @staticmethod
+    def _fmt_size(size: float) -> str:
+        gb = size / 1024 ** 3
+        if gb >= 1:
+            return f"{gb:.1f} GB"
+        return f"{size / 1024 ** 2:.0f} MB"
+
     def _update_stats(self):
+        plural = self._i18n.plural
         if self._section == "albums" and not self._detail:
-            n = self._albums.count
-            self._stats = f"{_fmt_int(n)} álbum{'es' if n != 1 else ''}"
+            self._stats = plural("count.albums", self._albums.count)
         elif self._section == "artists" and not self._detail:
-            n = self._artists.count
-            self._stats = f"{_fmt_int(n)} artista{'s' if n != 1 else ''}"
+            self._stats = plural("count.artists", self._artists.count)
         elif self._section == "genres" and not self._detail:
-            n = self._genres.count
-            self._stats = f"{_fmt_int(n)} género{'s' if n != 1 else ''}"
+            self._stats = plural("count.genres", self._genres.count)
         else:
             rows = self._tracks.rows()
-            n = len(rows)
-            if n == 0:
-                self._stats = "Sin canciones"
+            if not rows:
+                self._stats = self._i18n.t("stats.none")
             else:
                 duration = sum(r["duration"] for r in rows)
                 size = sum(r["size"] for r in rows)
                 self._stats = (
-                    f"{_fmt_int(n)} canci{'ones' if n != 1 else 'ón'}, "
-                    f"{_fmt_duration(duration)}, {_fmt_size(size)}"
+                    f"{plural('count.songs', len(rows))}, {self._fmt_duration(duration)}, "
+                    f"{self._fmt_size(size)}"
                 )
         self.statsChanged.emit()
 
@@ -395,8 +399,9 @@ class Library(QObject):
     def addFolder(self, folder: str):
         path = self._to_path(folder)
         if not path or not os.path.isdir(path):
-            self.toast.emit("La carpeta no existe")
+            self.toast.emit(self._i18n.t("folder.missing"))
             return
+        path = os.path.normpath(path)
         folders = list(self._settings.get("folders"))
         if path not in folders:
             folders.append(path)
@@ -414,9 +419,12 @@ class Library(QObject):
     @Slot()
     def rescan(self):
         if self._scanning:
+            self._rescan_pending = True  # se repite al terminar, con las carpetas ya actualizadas
             return
-        folders = [f for f in self._settings.get("folders") if os.path.isdir(f)]
-        self._scan_thread = ScanThread(self._db.path, folders, self)
+        configured = list(self._settings.get("folders"))
+        available = [f for f in configured if os.path.isdir(f)]
+        missing = [f for f in configured if not os.path.isdir(f)]
+        self._scan_thread = ScanThread(self._db.path, available, missing, self)
         self._scan_thread.progress.connect(self._on_scan_progress)
         self._scan_thread.finishedScan.connect(self._on_scan_finished)
         self._scanning = True
@@ -434,37 +442,51 @@ class Library(QObject):
         self.scanningChanged.emit()
         self._reload_smart()
         self.refresh()
+        self.foldersChanged.emit()
+        if self._rescan_pending:
+            self._rescan_pending = False
+            self.rescan()
+            return
         parts = []
         if added:
-            parts.append(f"{added} nueva{'s' if added != 1 else ''}")
+            parts.append(self._i18n.plural("scan.new", added))
         if updated:
-            parts.append(f"{updated} actualizada{'s' if updated != 1 else ''}")
+            parts.append(self._i18n.plural("scan.updated", updated))
         if removed:
-            parts.append(f"{removed} eliminada{'s' if removed != 1 else ''}")
-        self.toast.emit("Biblioteca actualizada: " + ", ".join(parts) if parts else "La biblioteca está al día")
+            parts.append(self._i18n.plural("scan.removed", removed))
+        self.toast.emit(
+            self._i18n.t("scan.done", ", ".join(parts)) if parts else self._i18n.t("scan.uptodate")
+        )
 
     def wait_for_scan(self):
         if self._scan_thread is not None:
             self._scan_thread.wait()
 
     # ----------------------------------------------------------- playlists inteligentes
+    def _smart_name(self, playlist: dict) -> str:
+        if playlist["builtin"]:
+            return self._i18n.t(f"smart.builtin.{playlist['position']}")
+        return playlist["name"]
+
     def _reload_smart(self):
         rows = [
-            {"id": p["id"], "name": p["name"], "icon": p["icon"], "builtin": p["builtin"]}
+            {"id": p["id"], "name": self._smart_name(p), "icon": p["icon"], "builtin": p["builtin"]}
             for p in self._db.smart_playlists()
         ]
         self._smart.setRows(rows)
         self.smartChanged.emit()
+        self.titleChanged.emit()
 
     @Slot(str, str, str, str, str, int, result=bool)
     def createSmartPlaylist(self, name, field, op, value, order, limit):
+        t = self._i18n.t
         name = name.strip()
         if not name or field not in SMART_FIELD_COLUMNS:
-            self.toast.emit("Escribe un nombre para la playlist")
+            self.toast.emit(t("smart.err_name"))
             return False
         value = value.strip()
-        if field not in ("favorite",) and value == "":
-            self.toast.emit("Escribe un valor para la regla")
+        if field != "favorite" and value == "":
+            self.toast.emit(t("smart.err_value"))
             return False
         if field == "favorite":
             value, op = "1", "eq"
@@ -479,9 +501,10 @@ class Library(QObject):
         }
         try:
             build_smart(spec)
-            float(value) if field in ("year", "play_count", "favorite", "added_days", "played_days") else None
+            if field in NUMERIC_FIELDS:
+                float(value)
         except (ValueError, TypeError):
-            self.toast.emit("El valor no es válido para ese campo")
+            self.toast.emit(t("smart.err_invalid"))
             return False
         new_id = self._db.add_smart_playlist(name, spec)
         self._reload_smart()

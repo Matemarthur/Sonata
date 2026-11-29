@@ -39,3 +39,7 @@ Datos en `~/.local/share/sonata` (biblioteca), `~/.config/sonata` (ajustes) y `~
     python tests/make_samples.py /tmp/musica-prueba   # genera 29 pistas con etiquetas y portadas
     python tests/backend_check.py /tmp/musica-prueba  # escaneo, consultas, playlists, espectro, filtros
     python tests/screenshots.py /tmp/musica-prueba    # capturas offscreen de cada pantalla
+
+## Configuración (v0.2.0)
+Botón del engranaje (arriba a la derecha) o `Ctrl+,`: tema (sistema/oscuro/medianoche/claro), color de acento,
+idioma (automático/español/inglés), carpetas de música, normalización de volumen y espectro.

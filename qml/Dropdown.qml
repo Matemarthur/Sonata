@@ -64,7 +64,7 @@ Item {
 
         background: Rectangle {
             radius: 10
-            color: "#1e2229"
+            color: Theme.popup
             border.color: Theme.border
         }
 
@@ -108,8 +108,10 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                root.activated(item.index)
+                                // primero cerrar: activated() puede reconstruir la lista (p. ej. al cambiar el idioma)
+                                var i = item.index
                                 pop.close()
+                                root.activated(i)
                             }
                         }
                     }

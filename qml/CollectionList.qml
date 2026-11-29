@@ -10,6 +10,7 @@ Item {
     property string iconName: "artist"
     property string emptyText: ""
     property var describe: function (m) { return "" }
+    property var displayName: function (v) { return v }
     signal opened(string name)
 
     readonly property int pad: 28
@@ -38,7 +39,7 @@ Item {
                     font.weight: Font.Bold
                 }
                 Text {
-                    text: library.search !== "" ? "Resultados para “" + library.search + "”" : library.statsText
+                    text: library.search !== "" ? Tr.t("songs.results_for", library.search) : library.statsText
                     color: Theme.textDim
                     font.pixelSize: 13
                 }
@@ -69,7 +70,7 @@ Item {
                 anchors.right: meta.left
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                text: row.model[root.nameField]
+                text: root.displayName(row.model[root.nameField])
                 color: Theme.text
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
@@ -104,7 +105,7 @@ Item {
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: root.iconName; size: 52; color: Theme.textFaint }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: library.search !== "" ? "Sin resultados para “" + library.search + "”" : root.emptyText
+            text: library.search !== "" ? Tr.t("songs.no_results", library.search) : root.emptyText
             color: Theme.text
             font.pixelSize: 17
             font.weight: Font.DemiBold

@@ -13,7 +13,9 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from .db import Database
 from .library import Library
 from .player import Player
+from .prefs import Preferences
 from .settings import Settings
+from .translator import I18n
 from .visualizer import Visualizer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,9 +38,11 @@ class Context:
         self.settings = Settings()
         self.db = Database()
         self.db.init()
-        self.player = Player(self.settings)
+        self.i18n = I18n(self.settings)
+        self.prefs = Preferences(self.settings)
+        self.player = Player(self.settings, self.i18n, self.prefs)
         self.visualizer = Visualizer(self.player)
-        self.library = Library(self.db, self.settings, self.player)
+        self.library = Library(self.db, self.settings, self.player, self.i18n)
 
         self.engine = QQmlApplicationEngine()
         self.engine.addImportPath(str(QML_DIR))
@@ -46,6 +50,8 @@ class Context:
         root.setContextProperty("player", self.player)
         root.setContextProperty("viz", self.visualizer)
         root.setContextProperty("library", self.library)
+        root.setContextProperty("i18n", self.i18n)
+        root.setContextProperty("prefs", self.prefs)
         self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
         self.app.aboutToQuit.connect(self.shutdown)
 

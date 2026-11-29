@@ -8,24 +8,32 @@ import time
 from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QColor
 
-from .colors import DEFAULT_ACCENT, accent_from_image
+from .colors import accent_from_image
 from .engine import build_filters, create_engine
 from .models import DictListModel
+from .prefs import Preferences
 from .settings import Settings
+from .translator import I18n
 
 EQ_PRESETS: dict[str, list[float]] = {
-    "Plano": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    "Bajos potentes": [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
-    "Agudos brillantes": [0, 0, 0, 0, 0, 1, 2, 4, 5, 6],
-    "Rock": [4, 3, 2, 0, -1, -1, 1, 3, 4, 4],
-    "Pop": [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2],
-    "Jazz": [3, 2, 1, 2, -2, -2, 0, 1, 2, 3],
-    "Clásica": [4, 3, 2, 2, -1, -1, 0, 2, 3, 3],
-    "Electrónica": [5, 4, 1, 0, -2, 2, 1, 1, 4, 5],
-    "Vocal": [-2, -3, -2, 1, 3, 3, 3, 1, 0, -1],
-    "Loudness": [5, 3, 0, 0, -1, 0, -1, 0, 3, 5],
+    "flat": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "bass": [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
+    "treble": [0, 0, 0, 0, 0, 1, 2, 4, 5, 6],
+    "rock": [4, 3, 2, 0, -1, -1, 1, 3, 4, 4],
+    "pop": [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2],
+    "jazz": [3, 2, 1, 2, -2, -2, 0, 1, 2, 3],
+    "classical": [4, 3, 2, 2, -1, -1, 0, 2, 3, 3],
+    "electronic": [5, 4, 1, 0, -2, 2, 1, 1, 4, 5],
+    "vocal": [-2, -3, -2, 1, 3, 3, 3, 1, 0, -1],
+    "loudness": [5, 3, 0, 0, -1, 0, -1, 0, 3, 5],
 }
-CUSTOM = "Personalizado"
+CUSTOM = "custom"
+# nombres que versiones anteriores guardaban en los ajustes
+LEGACY_PRESETS = {
+    "Plano": "flat", "Bajos potentes": "bass", "Agudos brillantes": "treble", "Rock": "rock", "Pop": "pop",
+    "Jazz": "jazz", "Clásica": "classical", "Electrónica": "electronic", "Vocal": "vocal",
+    "Loudness": "loudness", "Personalizado": CUSTOM,
+}
 
 TRACK_FIELDS = [
     "id", "path", "title", "artist", "album", "albumartist", "genre", "year",
@@ -50,9 +58,11 @@ class Player(QObject):
     playCounted = Signal(int)
     message = Signal(str)
 
-    def __init__(self, settings: Settings, parent=None):
+    def __init__(self, settings: Settings, i18n: I18n, prefs: Preferences, parent=None):
         super().__init__(parent)
         self._settings = settings
+        self._i18n = i18n
+        self._prefs = prefs
         self._engine, self._engine_error = create_engine()
         self._engine.position.connect(self._on_engine_position)
         self._engine.duration.connect(self._on_engine_duration)
@@ -80,10 +90,14 @@ class Player(QObject):
         self._eq_bands = [float(x) for x in settings.get("eq_bands")][:10]
         self._eq_bands += [0.0] * (10 - len(self._eq_bands))
         self._eq_preamp = float(settings.get("eq_preamp"))
-        self._eq_preset = settings.get("eq_preset")
+        saved = settings.get("eq_preset")
+        saved = LEGACY_PRESETS.get(saved, saved)
+        self._eq_preset = saved if saved in EQ_PRESETS or saved == CUSTOM else "flat"
         self._replaygain = settings.get("replaygain")
-        self._accent = QColor(DEFAULT_ACCENT)
-        self._accent_cache: dict[str, str] = {}
+        self._accent = QColor("#888888")
+        self._has_cover_accent = False
+        self._accent_cache: dict[tuple[str, bool], str | None] = {}
+        prefs.changed.connect(self._update_accent)
 
         self._tick_timer = QTimer(self)
         self._tick_timer.setInterval(33)
@@ -135,18 +149,11 @@ class Player(QObject):
         self.durationChanged.emit()
         self.positionChanged.emit()
 
-        art_url = track.get("art") or ""
-        accent = DEFAULT_ACCENT
-        if art_url:
-            if art_url not in self._accent_cache:
-                self._accent_cache[art_url] = accent_from_image(QUrl(art_url).toLocalFile())
-            accent = self._accent_cache[art_url]
-        self._accent = QColor(accent)
-        self.accentChanged.emit()
+        self._update_accent()
         self.trackChanged.emit()
 
         if not os.path.exists(track["path"]):
-            self.message.emit("No se encontró el archivo: " + os.path.basename(track["path"]))
+            self.message.emit(self._i18n.t("player.file_missing", os.path.basename(track["path"])))
         self._engine.load(track["path"], self._duration)
         self._playing = False  # forzar emisión consistente
         self._set_playing(True)
@@ -183,6 +190,21 @@ class Player(QObject):
     @Slot(str)
     def _on_engine_error(self, text: str):
         self.message.emit(text)
+
+    def _update_accent(self):
+        """Color de la portada actual (más oscuro en el tema claro). Sin portada o si es gris: sin color propio."""
+        track = self._current()
+        art_url = (track.get("art") or "") if track else ""
+        color = None
+        if art_url:
+            light = bool(self._prefs.isLight)
+            key = (art_url, light)
+            if key not in self._accent_cache:
+                self._accent_cache[key] = accent_from_image(QUrl(art_url).toLocalFile(), light)
+            color = self._accent_cache[key]
+        self._has_cover_accent = color is not None
+        self._accent = QColor(color) if color else QColor("#888888")
+        self.accentChanged.emit()
 
     def _tick(self):
         if not self._playing:
@@ -224,7 +246,7 @@ class Player(QObject):
         self._original.extend(copies)
         self._items.extend(copies)
         self._refresh_queue_model()
-        self.message.emit(f"Agregada a la cola ({len(copies)})")
+        self.message.emit(self._i18n.t("player.queued", len(copies)))
 
     def play_next(self, rows: list[dict]):
         copies = [dict(r) for r in rows]
@@ -242,7 +264,7 @@ class Player(QObject):
             oi = len(self._original) - 1
         self._original[oi + 1:oi + 1] = copies
         self._refresh_queue_model()
-        self.message.emit("Sonará a continuación")
+        self.message.emit(self._i18n.t("player.play_next"))
 
     def update_track(self, track_id: int, **changes):
         """Sincroniza cambios (favorito, reproducciones) en la cola."""
@@ -478,6 +500,8 @@ class Player(QObject):
 
     accent = Property(QColor, _get_accent, notify=accentChanged)
 
+    hasCoverAccent = Property(bool, lambda self: self._has_cover_accent, notify=accentChanged)
+
     def _get_engine_name(self):
         return self._engine.name
 
@@ -567,7 +591,7 @@ class Player(QObject):
 
     @Slot()
     def resetEq(self):
-        self.applyPreset("Plano")
+        self.applyPreset("flat")
 
     def _get_replaygain(self):
         return self._replaygain

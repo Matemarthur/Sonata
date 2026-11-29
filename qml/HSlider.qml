@@ -6,7 +6,7 @@ Item {
     property real from: 0
     property real to: 1
     property color color: Theme.accent
-    property color trackColor: "#2b3038"
+    property color trackColor: Theme.track
     property real trackHeight: 4
     property real wheelStep: 0
     property alias pressed: ma.pressed
@@ -50,7 +50,9 @@ Item {
         width: 13
         height: 13
         radius: 7
-        color: "#ffffff"
+        color: Theme.handle
+        border.color: Theme.handleBorder
+        border.width: 1
         opacity: (ma.containsMouse || ma.pressed) ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 90 } }
     }

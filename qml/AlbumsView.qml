@@ -28,13 +28,13 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 Text {
-                    text: "Álbumes"
+                    text: Tr.t("nav.albums")
                     color: Theme.text
                     font.pixelSize: 28
                     font.weight: Font.Bold
                 }
                 Text {
-                    text: library.search !== "" ? "Resultados para “" + library.search + "”" : library.statsText
+                    text: library.search !== "" ? Tr.t("songs.results_for", library.search) : library.statsText
                     color: Theme.textDim
                     font.pixelSize: 13
                 }
@@ -103,7 +103,7 @@ Item {
                     anchors.top: cv.bottom
                     anchors.topMargin: 29
                     width: parent.width
-                    text: card.model.artist + (card.model.year > 0 ? "  ·  " + card.model.year : "")
+                    text: Tr.artist(card.model.artist) + (card.model.year > 0 ? "  ·  " + card.model.year : "")
                     color: Theme.textDim
                     font.pixelSize: 12
                     elide: Text.ElideRight
@@ -139,7 +139,7 @@ Item {
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "album"; size: 52; color: Theme.textFaint }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: library.search !== "" ? "Sin resultados para “" + library.search + "”" : "No hay álbumes todavía"
+            text: library.search !== "" ? Tr.t("songs.no_results", library.search) : Tr.t("albums.empty")
             color: Theme.text
             font.pixelSize: 17
             font.weight: Font.DemiBold

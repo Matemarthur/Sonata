@@ -23,7 +23,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.leftMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        text: "Sin audio: falta libmpv (modo simulado)"
+        text: Tr.t("status.no_audio")
         color: Theme.accent
         font.pixelSize: 11
     }

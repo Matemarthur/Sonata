@@ -22,20 +22,20 @@ Item {
             Layout.fillWidth: true
 
             Text {
-                text: "A continuación"
+                text: Tr.t("queue.next_up")
                 color: Theme.text
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
             Text {
-                text: player.queueModel.count + (player.queueModel.count === 1 ? " canción" : " canciones")
+                text: Tr.p("count.songs", player.queueModel.count)
                 color: Theme.textDim
                 font.pixelSize: 12
             }
             Item { Layout.fillWidth: true }
             PillButton {
                 visible: player.queueModel.count > 1
-                text: "Limpiar"
+                text: Tr.t("queue.clear")
                 onClicked: player.clearQueue()
             }
         }
@@ -59,7 +59,7 @@ Item {
                 height: 46
                 radius: 8
                 color: isCurrent ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.16)
-                                 : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                                 : (ma.containsMouse ? Theme.hover : "transparent")
 
                 Text {
                     id: num
@@ -110,7 +110,7 @@ Item {
                     }
                     Text {
                         width: parent.width
-                        text: item.model.artist
+                        text: Tr.artist(item.model.artist)
                         color: Theme.textDim
                         font.pixelSize: 11
                         elide: Text.ElideRight

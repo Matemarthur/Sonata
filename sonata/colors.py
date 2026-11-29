@@ -4,13 +4,11 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 
-DEFAULT_ACCENT = "#ff8f3f"
-
-
-def accent_from_image(path: str) -> str:
+def accent_from_image(path: str, light: bool = False) -> str | None:
+    """Color de acento de una portada, o None si es casi gris (se usa el acento elegido)."""
     img = QImage(path)
     if img.isNull():
-        return DEFAULT_ACCENT
+        return None
     img = img.scaled(
         24, 24, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation
     ).convertToFormat(QImage.Format.Format_RGB32)
@@ -32,13 +30,13 @@ def accent_from_image(path: str) -> str:
             wb += b * weight
             total += weight
 
-    if total < 0.5:  # imagen casi gris: usar el color por defecto
-        return DEFAULT_ACCENT
+    if total < 0.5:  # imagen casi gris
+        return None
 
     color = QColor(int(wr / total), int(wg / total), int(wb / total))
     h, s, l, _a = color.getHslF()
     if s < 0.12:
-        return DEFAULT_ACCENT
+        return None
     s = max(s, 0.55)
-    l = min(max(l, 0.52), 0.64)
+    l = min(max(l, 0.36), 0.46) if light else min(max(l, 0.52), 0.64)
     return QColor.fromHslF(h, s, l).name()

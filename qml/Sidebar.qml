@@ -33,7 +33,7 @@ Rectangle {
         Layout.fillWidth: true
         implicitHeight: 34
         radius: 8
-        color: selected ? Theme.accentDim : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+        color: selected ? Theme.accentDim : (ma.containsMouse ? Theme.hover : "transparent")
 
         MouseArea {
             id: ma
@@ -76,7 +76,7 @@ Rectangle {
             iconSize: 15
             implicitWidth: 28
             implicitHeight: 28
-            tip: "Eliminar playlist"
+            tip: Tr.t("nav.smart_delete")
             onClicked: it.deleteClicked()
         }
     }
@@ -98,29 +98,29 @@ Rectangle {
         anchors.topMargin: 8
         spacing: 2
 
-        SectionLabel { text: "BIBLIOTECA" }
+        SectionLabel { text: Tr.t("nav.library").toUpperCase() }
 
         SideItem {
             icon: "songs"
-            label: "Canciones"
+            label: Tr.t("nav.songs")
             selected: library.section === "songs"
             onClicked: library.setSection("songs")
         }
         SideItem {
             icon: "album"
-            label: "Álbumes"
+            label: Tr.t("nav.albums")
             selected: library.section === "albums"
             onClicked: library.setSection("albums")
         }
         SideItem {
             icon: "artist"
-            label: "Artistas"
+            label: Tr.t("nav.artists")
             selected: library.section === "artists"
             onClicked: library.setSection("artists")
         }
         SideItem {
             icon: "genre"
-            label: "Géneros"
+            label: Tr.t("nav.genres")
             selected: library.section === "genres"
             onClicked: library.setSection("genres")
         }
@@ -132,7 +132,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 Layout.leftMargin: 12
-                text: "PLAYLISTS INTELIGENTES"
+                text: Tr.t("nav.smart").toUpperCase()
                 color: Theme.textFaint
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
@@ -143,7 +143,7 @@ Rectangle {
                 iconSize: 16
                 implicitWidth: 26
                 implicitHeight: 26
-                tip: "Nueva playlist inteligente"
+                tip: Tr.t("nav.smart_new")
                 onClicked: root.newSmartRequested()
             }
         }
@@ -178,7 +178,7 @@ Rectangle {
             visible: library.scanning
 
             Text {
-                text: "Escaneando… " + Math.round(library.scanProgress * 100) + "%"
+                text: Tr.t("nav.scanning", Math.round(library.scanProgress * 100))
                 color: Theme.textDim
                 font.pixelSize: 11
             }
@@ -186,7 +186,7 @@ Rectangle {
                 Layout.fillWidth: true
                 height: 3
                 radius: 2
-                color: "#2b3038"
+                color: Theme.track
                 Rectangle {
                     width: parent.width * library.scanProgress
                     height: parent.height
@@ -205,12 +205,12 @@ Rectangle {
 
         SideItem {
             icon: "folder"
-            label: "Agregar carpeta…"
+            label: Tr.t("nav.add_folder")
             onClicked: root.addFolderRequested()
         }
         SideItem {
             icon: "refresh"
-            label: "Actualizar biblioteca"
+            label: Tr.t("nav.refresh")
             onClicked: library.rescan()
         }
     }

@@ -145,6 +145,11 @@ class Database:
     def init(self):
         with self.conn:
             self.conn.executescript(SCHEMA)
+            # el artista desconocido ahora se guarda vacío y se traduce al mostrarlo
+            for column in ("artist", "albumartist"):
+                self.conn.execute(
+                    f"UPDATE tracks SET {column} = '' WHERE {column} = 'Artista desconocido'"
+                )
             have = self.conn.execute(
                 "SELECT COUNT(*) FROM smart_playlists WHERE builtin = 1"
             ).fetchone()[0]
@@ -169,7 +174,7 @@ class Database:
             "SELECT album, albumartist AS artist, MAX(art) AS art, COUNT(*) AS n, "
             "MAX(year) AS year, SUM(duration) AS duration FROM tracks "
             f"WHERE album != '' AND ({where}) GROUP BY album, albumartist "
-            "ORDER BY albumartist COLLATE NOCASE, MAX(year), album COLLATE NOCASE"
+            "ORDER BY (albumartist = ''), albumartist COLLATE NOCASE, MAX(year), album COLLATE NOCASE"
         )
         return [dict(r) for r in self.conn.execute(sql, params)]
 
@@ -177,7 +182,7 @@ class Database:
         sql = (
             "SELECT albumartist AS artist, MAX(art) AS art, COUNT(*) AS n, "
             "COUNT(DISTINCT album) AS albums FROM tracks "
-            f"WHERE ({where}) GROUP BY albumartist ORDER BY albumartist COLLATE NOCASE"
+            f"WHERE ({where}) GROUP BY albumartist ORDER BY (albumartist = ''), albumartist COLLATE NOCASE"
         )
         return [dict(r) for r in self.conn.execute(sql, params)]
 
@@ -195,7 +200,7 @@ class Database:
     # --- playlists inteligentes -------------------------------------------
     def smart_playlists(self) -> list[dict]:
         rows = self.conn.execute(
-            "SELECT id, name, icon, spec, builtin FROM smart_playlists "
+            "SELECT id, name, icon, spec, builtin, position FROM smart_playlists "
             "ORDER BY builtin DESC, position, id"
         )
         out = []

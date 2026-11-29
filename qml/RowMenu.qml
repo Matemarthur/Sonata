@@ -22,7 +22,7 @@ Popup {
 
     background: Rectangle {
         radius: 10
-        color: "#1e2229"
+        color: Theme.popup
         border.color: Theme.border
     }
 

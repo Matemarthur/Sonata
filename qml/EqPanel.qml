@@ -25,7 +25,7 @@ Item {
                 width: 42
                 height: 24
                 radius: 12
-                color: player.eqEnabled ? root.accent : "#2f343d"
+                color: player.eqEnabled ? root.accent : Theme.switchOff
                 Behavior on color { ColorAnimation { duration: 120 } }
 
                 Rectangle {
@@ -45,7 +45,7 @@ Item {
             }
 
             Text {
-                text: player.eqEnabled ? "Ecualizador activado" : "Ecualizador desactivado"
+                text: player.eqEnabled ? Tr.t("eq.on") : Tr.t("eq.off")
                 color: player.eqEnabled ? Theme.text : Theme.textDim
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
@@ -55,15 +55,16 @@ Item {
 
             Dropdown {
                 Layout.preferredWidth: 190
-                options: player.eqPresets.concat(["Personalizado"])
-                currentIndex: Math.max(0, options.indexOf(player.eqPreset))
+                property var ids: player.eqPresets.concat(["custom"])
+                options: ids.map(function (id) { return { label: Tr.t("eq.preset." + id), id: id } })
+                currentIndex: Math.max(0, ids.indexOf(player.eqPreset))
                 onActivated: function (i) {
                     if (i < player.eqPresets.length)
                         player.applyPreset(player.eqPresets[i])
                 }
             }
 
-            PillButton { text: "Restablecer"; onClicked: player.resetEq() }
+            PillButton { text: Tr.t("eq.reset"); onClicked: player.resetEq() }
         }
 
         // --- sliders ---------------------------------------------------------------------
@@ -119,7 +120,7 @@ Item {
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Pre"
+                    text: Tr.t("eq.pre")
                     color: Theme.textDim
                     font.pixelSize: 11
                 }
@@ -177,14 +178,14 @@ Item {
             spacing: 8
 
             Text {
-                text: "Normalizar volumen (ReplayGain)"
+                text: Tr.t("eq.replaygain")
                 color: Theme.textDim
                 font.pixelSize: 12
             }
             Item { Layout.fillWidth: true }
-            PillButton { text: "No"; tint: root.accent; selected: player.replayGain === "no"; onClicked: player.replayGain = "no" }
-            PillButton { text: "Por pista"; tint: root.accent; selected: player.replayGain === "track"; onClicked: player.replayGain = "track" }
-            PillButton { text: "Por álbum"; tint: root.accent; selected: player.replayGain === "album"; onClicked: player.replayGain = "album" }
+            PillButton { text: Tr.t("replay.no"); tint: root.accent; selected: player.replayGain === "no"; onClicked: player.replayGain = "no" }
+            PillButton { text: Tr.t("replay.track"); tint: root.accent; selected: player.replayGain === "track"; onClicked: player.replayGain = "track" }
+            PillButton { text: Tr.t("replay.album"); tint: root.accent; selected: player.replayGain === "album"; onClicked: player.replayGain = "album" }
         }
     }
 }

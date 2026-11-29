@@ -18,9 +18,18 @@ Item {
     readonly property real wAlbum: flex * 0.26
     readonly property real wGenre: flex * 0.14
 
+    function detailSubtitle() {
+        var d = detail
+        if (d.kind === "artist")
+            return Tr.p("count.albums", d.albums) + "  ·  " + Tr.p("count.songs", d.n)
+        if (d.kind === "genre")
+            return Tr.p("count.songs", d.n)
+        return ""
+    }
+
     function backLabel() {
         var k = detail.kind
-        return k === "album" ? "Álbumes" : (k === "artist" ? "Artistas" : "Géneros")
+        return k === "album" ? Tr.t("nav.albums") : (k === "artist" ? Tr.t("nav.artists") : Tr.t("nav.genres"))
     }
 
     component HeadCell: Item {
@@ -89,7 +98,7 @@ Item {
                         font.weight: Font.Bold
                     }
                     Text {
-                        text: library.search !== "" ? "Resultados para “" + library.search + "”" : library.statsText
+                        text: library.search !== "" ? Tr.t("songs.results_for", library.search) : library.statsText
                         color: Theme.textDim
                         font.pixelSize: 13
                     }
@@ -102,8 +111,8 @@ Item {
                     spacing: 10
                     visible: list.count > 0
 
-                    PillButton { text: "Reproducir"; icon: "play"; accent: true; onClicked: library.playAll(false) }
-                    PillButton { text: "Aleatorio"; icon: "shuffle"; onClicked: library.playAll(true) }
+                    PillButton { text: Tr.t("songs.play"); icon: "play"; accent: true; onClicked: library.playAll(false) }
+                    PillButton { text: Tr.t("songs.shuffle"); icon: "shuffle"; onClicked: library.playAll(true) }
                 }
             }
 
@@ -156,7 +165,7 @@ Item {
 
                     Text {
                         width: parent.width
-                        text: root.detail.title || ""
+                        text: root.detail.kind === "artist" ? Tr.artist(root.detail.title) : (root.detail.title || "")
                         color: Theme.text
                         font.pixelSize: 30
                         font.weight: Font.Bold
@@ -165,7 +174,7 @@ Item {
                     Text {
                         width: parent.width
                         visible: root.detail.kind === "album"
-                        text: root.detail.subtitle || ""
+                        text: Tr.artist(root.detail.subtitle || "")
                         color: Theme.accent
                         font.pixelSize: 17
                         elide: Text.ElideRight
@@ -174,7 +183,7 @@ Item {
                         width: parent.width
                         text: root.detail.kind === "album"
                               ? ((root.detail.year > 0 ? root.detail.year + "  ·  " : "") + library.statsText)
-                              : (root.detail.subtitle || "")
+                              : root.detailSubtitle()
                         color: Theme.textDim
                         font.pixelSize: 13
                         elide: Text.ElideRight
@@ -182,8 +191,8 @@ Item {
                     Item { width: 1; height: 6 }
                     Row {
                         spacing: 10
-                        PillButton { text: "Reproducir"; icon: "play"; accent: true; onClicked: library.playAll(false) }
-                        PillButton { text: "Aleatorio"; icon: "shuffle"; onClicked: library.playAll(true) }
+                        PillButton { text: Tr.t("songs.play"); icon: "play"; accent: true; onClicked: library.playAll(false) }
+                        PillButton { text: Tr.t("songs.shuffle"); icon: "shuffle"; onClicked: library.playAll(true) }
                     }
                 }
             }
@@ -201,13 +210,13 @@ Item {
 
                 HeadCell { width: 44; label: "#"; sortKey: root.inDetail && root.detail.kind === "album" ? "track_no" : "" }
                 Item { width: 38; height: 30 }
-                HeadCell { width: root.wTitle; label: "TÍTULO"; sortKey: "title" }
-                HeadCell { width: root.wArtist; label: "ARTISTA"; sortKey: "artist" }
-                HeadCell { width: root.wAlbum; label: "ÁLBUM"; sortKey: "album" }
-                HeadCell { width: root.wGenre; label: "GÉNERO"; sortKey: "genre" }
-                HeadCell { width: 60; label: "AÑO"; sortKey: "year" }
-                HeadCell { width: 56; label: "REP."; sortKey: "play_count"; alignRight: true }
-                HeadCell { width: 74; label: "TIEMPO"; sortKey: "duration"; alignRight: true }
+                HeadCell { width: root.wTitle; label: Tr.t("col.title").toUpperCase(); sortKey: "title" }
+                HeadCell { width: root.wArtist; label: Tr.t("col.artist").toUpperCase(); sortKey: "artist" }
+                HeadCell { width: root.wAlbum; label: Tr.t("col.album").toUpperCase(); sortKey: "album" }
+                HeadCell { width: root.wGenre; label: Tr.t("col.genre").toUpperCase(); sortKey: "genre" }
+                HeadCell { width: 60; label: Tr.t("col.year").toUpperCase(); sortKey: "year" }
+                HeadCell { width: 56; label: Tr.t("col.plays").toUpperCase(); sortKey: "play_count"; alignRight: true }
+                HeadCell { width: 74; label: Tr.t("col.time").toUpperCase(); sortKey: "duration"; alignRight: true }
             }
 
             Rectangle {
@@ -255,12 +264,12 @@ Item {
                             var p = rowMouse.mapToItem(Overlay.overlay, m.x, m.y)
                             menu.row = row.index
                             menu.entries = [
-                                { id: "play", label: "Reproducir", icon: "play" },
-                                { id: "next", label: "Reproducir a continuación", icon: "next" },
-                                { id: "queue", label: "Agregar a la cola", icon: "queue" },
+                                { id: "play", label: Tr.t("menu.play"), icon: "play" },
+                                { id: "next", label: Tr.t("menu.play_next"), icon: "next" },
+                                { id: "queue", label: Tr.t("menu.queue"), icon: "queue" },
                                 { sep: true },
                                 { id: "fav", icon: row.model.favorite ? "heart-outline" : "heart",
-                                  label: row.model.favorite ? "Quitar de favoritas" : "Marcar como favorita" }
+                                  label: row.model.favorite ? Tr.t("menu.unfav") : Tr.t("menu.fav") }
                             ]
                             menu.openAt(p.x, p.y)
                         }
@@ -329,7 +338,7 @@ Item {
                         width: root.wArtist - 10
                         height: row.height
                         verticalAlignment: Text.AlignVCenter
-                        text: row.model.artist
+                        text: Tr.artist(row.model.artist)
                         color: Theme.textDim
                         font.pixelSize: 13
                         elide: Text.ElideRight
@@ -402,8 +411,8 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: library.hasLibrary
-                  ? (library.search !== "" ? "Sin resultados para “" + library.search + "”" : "No hay canciones aquí todavía")
-                  : "Tu biblioteca está vacía"
+                  ? (library.search !== "" ? Tr.t("songs.no_results", library.search) : Tr.t("songs.empty_here"))
+                  : Tr.t("songs.empty_library")
             color: Theme.text
             font.pixelSize: 18
             font.weight: Font.DemiBold
@@ -411,7 +420,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: !library.hasLibrary
-            text: "Agrega la carpeta donde guardas tu música y Sonata la organizará."
+            text: Tr.t("songs.empty_hint")
             color: Theme.textDim
             font.pixelSize: 13
         }
@@ -422,13 +431,13 @@ Item {
 
             PillButton {
                 visible: library.defaultMusicFolder !== ""
-                text: "Usar mi carpeta de música"
+                text: Tr.t("songs.use_music_folder")
                 icon: "folder"
                 accent: true
                 onClicked: library.addFolder(library.defaultMusicFolder)
             }
             PillButton {
-                text: "Elegir carpeta…"
+                text: Tr.t("songs.pick_folder")
                 icon: "folder"
                 accent: library.defaultMusicFolder === ""
                 onClicked: root.addFolderRequested()
@@ -439,7 +448,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: list.count === 0 && library.scanning
-        text: "Leyendo tu música…"
+        text: Tr.t("songs.reading")
         color: Theme.textDim
         font.pixelSize: 15
     }

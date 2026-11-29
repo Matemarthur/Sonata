@@ -11,11 +11,15 @@ ApplicationWindow {
     minimumHeight: 600
     visible: true
     title: player.currentTrack.title !== undefined
-           ? player.currentTrack.title + " — " + player.currentTrack.artist
+           ? player.currentTrack.title + " — " + Tr.artist(player.currentTrack.artist)
            : "Sonata"
     color: Theme.bg
 
     property bool nowPlaying: false
+    property bool settingsOpen: false
+
+    onNowPlayingChanged: if (nowPlaying) settingsOpen = false
+    onSettingsOpenChanged: if (settingsOpen) nowPlaying = false
 
     function openFolderDialog() { folderDialog.open() }
 
@@ -26,7 +30,7 @@ ApplicationWindow {
 
     FolderDialog {
         id: folderDialog
-        title: "Elige la carpeta de tu música"
+        title: Tr.t("dialog.pick_folder")
         onAccepted: library.addFolder(selectedFolder.toString())
     }
 
@@ -53,10 +57,11 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Up"; onActivated: player.volume = Math.min(100, player.volume + 5) }
     Shortcut { sequence: "Ctrl+Down"; onActivated: player.volume = Math.max(0, player.volume - 5) }
     Shortcut { sequence: "Ctrl+L"; onActivated: win.nowPlaying = !win.nowPlaying }
+    Shortcut { sequence: "Ctrl+,"; onActivated: win.settingsOpen = !win.settingsOpen }
     Shortcut {
         sequence: "Escape"
-        enabled: win.nowPlaying
-        onActivated: win.nowPlaying = false
+        enabled: win.nowPlaying || win.settingsOpen
+        onActivated: { win.nowPlaying = false; win.settingsOpen = false }
     }
 
     ColumnLayout {
@@ -68,12 +73,15 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 76
             nowPlayingOpen: win.nowPlaying
+            settingsOpen: win.settingsOpen
             onToggleNowPlaying: win.nowPlaying = !win.nowPlaying
+            onToggleSettings: win.settingsOpen = !win.settingsOpen
         }
 
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            clip: true
 
             RowLayout {
                 anchors.fill: parent
@@ -117,11 +125,24 @@ ApplicationWindow {
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
                 // la animación del espectro solo corre cuando se ve
-                Binding { target: viz; property: "active"; value: nowView.visible && nowView.tab === 0 }
+                Binding { target: viz; property: "active"; value: nowView.visible && nowView.tab === 0 && prefs.showSpectrum }
+            }
+
+            // configuración (se muestra encima de todo lo demás)
+            SettingsView {
+                id: settingsView
+                objectName: "settingsView"
+                anchors.fill: parent
+                opacity: win.settingsOpen ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 160 } }
+                onCloseRequested: win.settingsOpen = false
+                onAddFolderRequested: win.openFolderDialog()
             }
         }
 
         StatusBar {
+            z: 10
             Layout.fillWidth: true
             Layout.preferredHeight: 28
         }
@@ -137,24 +158,25 @@ ApplicationWindow {
     Component {
         id: artistsComp
         CollectionList {
-            title: "Artistas"
+            title: Tr.t("nav.artists")
             listModel: library.artistModel
             nameField: "artist"
             iconName: "artist"
-            emptyText: "No hay artistas todavía"
-            describe: function (m) { return m.albums + (m.albums === 1 ? " álbum" : " álbumes") + "  ·  " + m.n + (m.n === 1 ? " canción" : " canciones") }
+            emptyText: Tr.t("artists.empty")
+            displayName: function (v) { return Tr.artist(v) }
+            describe: function (m) { return Tr.p("count.albums", m.albums) + "  ·  " + Tr.p("count.songs", m.n) }
             onOpened: function (name) { library.openArtist(name) }
         }
     }
     Component {
         id: genresComp
         CollectionList {
-            title: "Géneros"
+            title: Tr.t("nav.genres")
             listModel: library.genreModel
             nameField: "genre"
             iconName: "genre"
-            emptyText: "No hay géneros todavía"
-            describe: function (m) { return m.artists + (m.artists === 1 ? " artista" : " artistas") + "  ·  " + m.n + (m.n === 1 ? " canción" : " canciones") }
+            emptyText: Tr.t("genres.empty")
+            describe: function (m) { return Tr.p("count.artists", m.artists) + "  ·  " + Tr.p("count.songs", m.n) }
             onOpened: function (name) { library.openGenre(name) }
         }
     }

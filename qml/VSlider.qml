@@ -33,7 +33,7 @@ Item {
         width: 4
         height: parent.height
         radius: 2
-        color: "#2b3038"
+        color: Theme.track
     }
 
     Rectangle {
@@ -51,7 +51,7 @@ Item {
         width: parent.width - 8
         height: 1
         y: root.zeroY
-        color: "#4a515c"
+        color: Theme.trackZero
     }
 
     Rectangle {
@@ -60,7 +60,7 @@ Item {
         width: ma.pressed ? 20 : 16
         height: width
         radius: width / 2
-        color: "#f4f5f8"
+        color: Theme.handle
         border.color: root.color
         border.width: 3
         Behavior on width { NumberAnimation { duration: 80 } }
