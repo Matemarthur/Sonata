@@ -13,7 +13,7 @@ python -m venv "$DIR/.venv"
 
 echo "==> Creando acceso directo en el menú de aplicaciones…"
 mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps"
-cp "$DIR/assets/sonata.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/sonata.svg"
+cp "$DIR/assets/sonata.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/sonata-player.svg"
 cat > "$HOME/.local/share/applications/sonata.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
@@ -21,7 +21,7 @@ Name=Sonata
 GenericName=Reproductor de música
 Comment=Reproductor de música local con biblioteca, ecualizador y visualizador
 Exec=$DIR/sonata.sh
-Icon=sonata
+Icon=$DIR/assets/sonata.svg
 Terminal=false
 Categories=AudioVideo;Audio;Player;Music;
 StartupWMClass=sonata
