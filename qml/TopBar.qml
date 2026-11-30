@@ -83,6 +83,9 @@ Rectangle {
         Rectangle {
             id: lcd
             Layout.preferredWidth: Math.max(300, Math.min(580, root.width * 0.42))
+            Layout.fillWidth: true
+            Layout.minimumWidth: 200
+            Layout.maximumWidth: 580
             Layout.preferredHeight: 56
             radius: 8
             color: Theme.inset
@@ -222,6 +225,9 @@ Rectangle {
         Field {
             id: search
             Layout.preferredWidth: 210
+            Layout.fillWidth: true
+            Layout.minimumWidth: 120
+            Layout.maximumWidth: 210
             icon: "search"
             placeholder: Tr.t("tb.search")
             clearable: true
