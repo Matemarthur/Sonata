@@ -268,6 +268,7 @@ Item {
                                 { id: "next", label: Tr.t("menu.play_next"), icon: "next" },
                                 { id: "queue", label: Tr.t("menu.queue"), icon: "queue" },
                                 { sep: true },
+                                { id: "info", label: Tr.t("menu.info"), icon: "edit" },
                                 { id: "fav", icon: row.model.favorite ? "heart-outline" : "heart",
                                   label: row.model.favorite ? Tr.t("menu.unfav") : Tr.t("menu.fav") }
                             ]
@@ -460,6 +461,8 @@ Item {
             else if (id === "next") library.playNextRow(row)
             else if (id === "queue") library.enqueueRow(row)
             else if (id === "fav") library.toggleFavoriteRow(row)
+            else if (id === "info") infoDialog.openFor(row)
         }
     }
+    TrackInfoDialog { id: infoDialog }
 }

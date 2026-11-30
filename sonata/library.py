@@ -10,6 +10,7 @@ from .db import ORDERABLE, Database, build_order, build_smart
 from .models import DictListModel
 from .player import TRACK_FIELDS, Player
 from .scanner import ScanThread
+from .tags import EDITABLE, TagError, write_tags
 from .settings import Settings
 from .translator import I18n
 
@@ -372,6 +373,53 @@ class Library(QObject):
         if 0 <= index < len(rows):
             self.setFavorite(rows[index]["id"], not rows[index]["favorite"])
 
+
+    # ----------------------------------------------------------- editar etiquetas
+    @Slot(int, result="QVariantMap")
+    def trackInfo(self, index: int):
+        """Datos editables de la fila `index` de la tabla de canciones, para llenar el formulario."""
+        rows = self._tracks.rows()
+        if not 0 <= index < len(rows):
+            return {}
+        row = rows[index]
+        return {key: row.get(key, "") for key in EDITABLE} | {"id": row["id"], "path": row["path"]}
+
+    @Slot(int, "QVariantMap", result=str)
+    def saveTrackInfo(self, index: int, fields):
+        """Escribe las etiquetas en el archivo y en la biblioteca. Devuelve "" si salió bien o el error."""
+        rows = self._tracks.rows()
+        if not 0 <= index < len(rows):
+            return self._i18n.t("info.err_gone")
+        row = rows[index]
+        path = row["path"]
+        if not os.path.exists(path):
+            return self._i18n.t("player.file_missing")
+
+        changes = {}
+        for key in EDITABLE:
+            value = fields.get(key, row.get(key, ""))
+            if key in ("year", "track_no"):
+                text = str(value).strip()
+                changes[key] = int(text) if text.isdigit() else 0
+            else:
+                changes[key] = str(value).strip()
+        # mismas reglas que al escanear
+        if not changes["title"]:
+            changes["title"] = os.path.splitext(os.path.basename(path))[0]
+        if not changes["albumartist"]:
+            changes["albumartist"] = changes["artist"]
+
+        try:
+            write_tags(path, {**changes, "albumartist": fields.get("albumartist", "").strip()})
+        except TagError as err:
+            return self._i18n.t(err.code)
+
+        st = os.stat(path)
+        self._db.update_tags(row["id"], changes, st.st_mtime, st.st_size)
+        self._player.update_track(row["id"], **changes)
+        self.refresh()
+        self.toast.emit(self._i18n.t("info.saved"))
+        return ""
     @Slot(int, bool)
     def setFavorite(self, track_id: int, value: bool):
         self._db.set_favorite(track_id, value)

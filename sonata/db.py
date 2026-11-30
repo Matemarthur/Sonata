@@ -244,6 +244,18 @@ class Database:
         ).fetchone()
         return int(row["play_count"]) if row else 0
 
+    def update_tags(self, track_id: int, changes: dict, mtime: float, size: int):
+        """Guarda en la biblioteca las etiquetas editadas (y la nueva fecha/tamaño del archivo)."""
+        allowed = ("title", "artist", "albumartist", "album", "genre", "year", "track_no")
+        cols = [c for c in changes if c in allowed]
+        sets = ", ".join(f"{c} = ?" for c in cols)
+        values = [changes[c] for c in cols]
+        with self.conn:
+            self.conn.execute(
+                f"UPDATE tracks SET {sets}, mtime = ?, size = ? WHERE id = ?",
+                (*values, mtime, size, track_id),
+            )
+
     def set_favorite(self, track_id: int, value: bool):
         with self.conn:
             self.conn.execute(

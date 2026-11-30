@@ -43,3 +43,9 @@ Datos en `~/.local/share/sonata` (biblioteca), `~/.config/sonata` (ajustes) y `~
 ## Configuración (v0.2.0)
 Botón del engranaje (arriba a la derecha) o `Ctrl+,`: tema (sistema/oscuro/medianoche/claro), color de acento,
 idioma (automático/español/inglés), carpetas de música, normalización de volumen y espectro.
+
+## Próximamente / Coming soon
+- Editar las etiquetas de varias canciones a la vez
+- Cambiar la portada de una canción
+- Descargar etiquetas y portadas automáticamente (MusicBrainz)
+- Borrar canciones desde la interfaz
