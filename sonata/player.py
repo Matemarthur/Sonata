@@ -276,6 +276,35 @@ class Player(QObject):
         if current is not None and current.get("id") == track_id:
             self.trackChanged.emit()
 
+    def remove_track(self, track_id: int):
+        """Saca de la cola todas las copias de una canción (porque se borró de la biblioteca)."""
+        current = self._current()
+        was_current = current is not None and current.get("id") == track_id
+        was_playing = self._playing
+        # las copias anteriores a la actual desplazan el cursor
+        cursor = self._cursor - sum(
+            1 for i, t in enumerate(self._items) if i < self._cursor and t.get("id") == track_id
+        )
+        self._items = [t for t in self._items if t.get("id") != track_id]
+        self._original = [t for t in self._original if t.get("id") != track_id]
+        self._cursor = cursor
+        self._refresh_queue_model()
+        if not was_current:
+            return
+        if self._cursor < len(self._items):
+            self._load_current(was_playing)      # el cursor ya apunta a la canción que seguía
+        else:                                    # no queda nada después: detener
+            self._cursor = len(self._items)
+            self.pause()
+            self._position = 0.0
+            self._mpv_pos = 0.0
+            self._duration = 0.0
+            self.positionChanged.emit()
+            self.durationChanged.emit()
+            self._update_accent()
+            self.trackChanged.emit()
+
+
     @Slot(int)
     def playQueueIndex(self, index: int):
         if 0 <= index < len(self._items):

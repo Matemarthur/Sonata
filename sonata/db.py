@@ -256,6 +256,11 @@ class Database:
                 (*values, mtime, size, track_id),
             )
 
+    def delete_track(self, track_id: int):
+        """Quita una canción de la biblioteca (no toca el archivo)."""
+        with self.conn:
+            self.conn.execute("DELETE FROM tracks WHERE id = ?", (track_id,))
+
     def set_favorite(self, track_id: int, value: bool):
         with self.conn:
             self.conn.execute(

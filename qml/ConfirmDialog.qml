@@ -7,6 +7,7 @@ Popup {
     property string title: ""
     property string text: ""
     property string confirmText: ""
+    property bool danger: false
 
     signal confirmed()
 
@@ -47,6 +48,7 @@ Popup {
             PillButton {
                 text: root.confirmText
                 accent: true
+                tint: root.danger ? Theme.danger : Theme.accent
                 onClicked: { root.close(); root.confirmed() }
             }
         }

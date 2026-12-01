@@ -94,6 +94,7 @@ QtObject {
     readonly property color accent: accentFor(prefs.accent, isLight)
     readonly property color accentDim: Qt.rgba(accent.r, accent.g, accent.b, 0.16)
     readonly property color accentText: readableOn(accent)
+    readonly property color danger: isLight ? "#c62828" : "#ef5350"
     readonly property color rowSelected: Qt.rgba(accent.r, accent.g, accent.b, 0.20)
 
     // ------------------------------------------------------------------ utilidades

@@ -31,7 +31,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             name: root.icon
             size: 16
-            color: root.accent ? Theme.accentText : (root.selected ? root.tint : Theme.text)
+            color: root.accent ? Theme.readableOn(root.tint) : (root.selected ? root.tint : Theme.text)
         }
 
         Text {
@@ -39,7 +39,7 @@ Rectangle {
             text: root.text
             font.pixelSize: 13
             font.weight: Font.DemiBold
-            color: root.accent ? Theme.accentText : (root.selected ? root.tint : Theme.text)
+            color: root.accent ? Theme.readableOn(root.tint) : (root.selected ? root.tint : Theme.text)
         }
     }
 

@@ -270,7 +270,9 @@ Item {
                                 { sep: true },
                                 { id: "info", label: Tr.t("menu.info"), icon: "edit" },
                                 { id: "fav", icon: row.model.favorite ? "heart-outline" : "heart",
-                                  label: row.model.favorite ? Tr.t("menu.unfav") : Tr.t("menu.fav") }
+                                    label: row.model.favorite ? Tr.t("menu.unfav") : Tr.t("menu.fav") },
+                                        { sep: true },
+                                        { id: "delete", label: Tr.t("menu.delete"), icon: "trash" }
                             ]
                             menu.openAt(p.x, p.y)
                         }
@@ -462,7 +464,21 @@ Item {
             else if (id === "queue") library.enqueueRow(row)
             else if (id === "fav") library.toggleFavoriteRow(row)
             else if (id === "info") infoDialog.openFor(row)
+            else if (id === "delete") deleteDialog.askFor(row)
         }
+    }
+    ConfirmDialog {
+        id: deleteDialog
+        property int row: -1
+        danger: true
+        title: Tr.t("del.title")
+        confirmText: Tr.t("del.confirm")
+        function askFor(index) {
+            row = index
+            text = Tr.t("del.text", library.trackPath(index))
+            open()
+        }
+        onConfirmed: library.deleteTrack(row)
     }
     TrackInfoDialog { id: infoDialog }
 }

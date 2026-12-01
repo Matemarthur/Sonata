@@ -420,6 +420,42 @@ class Library(QObject):
         self.refresh()
         self.toast.emit(self._i18n.t("info.saved"))
         return ""
+
+
+        # ----------------------------------------------------------- borrar canciones
+    @Slot(int, result=str)
+    def trackPath(self, index: int):
+        """Ruta del archivo de la fila `index` (para mostrarla en la confirmación)."""
+        rows = self._tracks.rows()
+        return rows[index]["path"] if 0 <= index < len(rows) else ""
+
+    @Slot(int, result=str)
+    def deleteTrack(self, index: int):
+        """BORRA el archivo del disco y la canción de la biblioteca. Devuelve "" o el error."""
+        rows = self._tracks.rows()
+        if not 0 <= index < len(rows):
+            return self._fail("info.err_gone")
+        row = rows[index]
+        try:
+            os.remove(row["path"])
+        except FileNotFoundError:
+            pass                                  # ya no estaba: solo falta limpiar la biblioteca
+        except PermissionError:
+            return self._fail("del.err_perm")
+        except OSError:
+            return self._fail("del.err_failed")
+        self._db.delete_track(row["id"])
+        self._player.remove_track(row["id"])
+        self.refresh()
+        self.toast.emit(self._i18n.t("del.done"))
+        return ""
+
+    def _fail(self, key: str) -> str:
+        text = self._i18n.t(key)
+        self.toast.emit(text)
+        return text
+
+
     @Slot(int, bool)
     def setFavorite(self, track_id: int, value: bool):
         self._db.set_favorite(track_id, value)

@@ -48,4 +48,3 @@ idioma (automático/español/inglés), carpetas de música, normalización de vo
 - Editar las etiquetas de varias canciones a la vez
 - Cambiar la portada de una canción
 - Descargar etiquetas y portadas automáticamente (MusicBrainz)
-- Borrar canciones desde la interfaz
