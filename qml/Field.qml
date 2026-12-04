@@ -14,6 +14,7 @@ Rectangle {
     signal textEdited()
 
     function focusInput() { input.forceActiveFocus() }
+    function releaseFocus() { input.focus = false }
     function clear() { input.text = ""; root.textEdited() }
 
     implicitHeight: 34
@@ -57,6 +58,10 @@ Rectangle {
             color: Theme.textFaint
             font.pixelSize: 13
         }
+    }
+
+    HoverHandler {
+        cursorShape: Qt.IBeamCursor
     }
 
     Item {

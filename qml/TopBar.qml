@@ -13,6 +13,10 @@ Rectangle {
     signal toggleSettings()
 
     function focusSearch() { search.focusInput() }
+    function clearSearchFocus(scenePos) {
+        var p = search.mapFromItem(null, scenePos.x, scenePos.y)
+        if (!search.contains(p)) search.releaseFocus()
+    }
 
     implicitHeight: 76
     color: Theme.panel

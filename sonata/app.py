@@ -5,8 +5,9 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QGuiApplication, QIcon
+
+from PySide6.QtCore import QEvent, QObject, QUrl, Signal
+from PySide6.QtGui import QGuiApplication, QIcon, QWindow
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
@@ -21,6 +22,17 @@ from .visualizer import Visualizer
 ROOT = Path(__file__).resolve().parent.parent
 QML_DIR = ROOT / "qml"
 ICON = ROOT / "assets" / "sonata.svg"
+
+class ClickWatcher(QObject):
+    """Avisa a QML de cada clic en la ventana, sin quitárselo a nadie."""
+
+    pressed = Signal(float, float)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.MouseButtonPress and isinstance(obj, QWindow):
+            p = event.position()
+            self.pressed.emit(p.x(), p.y())
+        return False
 
 
 class Context:
@@ -47,11 +59,14 @@ class Context:
         self.engine = QQmlApplicationEngine()
         self.engine.addImportPath(str(QML_DIR))
         root = self.engine.rootContext()
+        self.clicks = ClickWatcher()
+        self.app.installEventFilter(self.clicks)
         root.setContextProperty("player", self.player)
         root.setContextProperty("viz", self.visualizer)
         root.setContextProperty("library", self.library)
         root.setContextProperty("i18n", self.i18n)
         root.setContextProperty("prefs", self.prefs)
+        root.setContextProperty("clicks", self.clicks)
         self.engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
         self.app.aboutToQuit.connect(self.shutdown)
 

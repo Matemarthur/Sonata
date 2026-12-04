@@ -44,6 +44,11 @@ ApplicationWindow {
         target: player
         function onMessage(text) { toast.show(text) }
     }
+    Connections {
+        target: clicks
+        function onPressed(x, y) { topBar.clearSearchFocus(Qt.point(x, y)) }
+    }
+
 
     // atajos de teclado
     Shortcut {
