@@ -261,6 +261,10 @@ class ScanThread(QThread):
                     if p not in seen and not any(p.startswith(m + os.sep) for m in self._missing)
                 ]
                 for p in gone:
+                    conn.execute(
+                        "DELETE FROM playlist_tracks WHERE track_id IN "
+                        "(SELECT id FROM tracks WHERE path = ?)", (p,)
+                    )
                     conn.execute("DELETE FROM tracks WHERE path = ?", (p,))
                 removed = len(gone)
             conn.commit()

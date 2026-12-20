@@ -48,6 +48,21 @@ CREATE TABLE IF NOT EXISTS smart_playlists(
     builtin INTEGER NOT NULL DEFAULT 0,
     position INTEGER NOT NULL DEFAULT 0
 );
+
+
+CREATE TABLE IF NOT EXISTS playlists(
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at REAL NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS playlist_tracks(
+    playlist_id INTEGER NOT NULL,
+    track_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY(playlist_id, track_id)
+);
+
 """
 
 BUILTIN_SMART = [
@@ -111,6 +126,17 @@ def build_order(field: str | None, ascending: bool = True) -> str:
         return NATURAL_ORDER
     direction = "ASC" if ascending else "DESC"
     return f"{field} COLLATE NOCASE {direction}, {NATURAL_ORDER}"
+
+# canciones que pertenecen a una playlist manual (un parámetro: el id de la playlist)
+PLAYLIST_MEMBERS = "id IN (SELECT track_id FROM playlist_tracks WHERE playlist_id = ?)"
+
+
+def playlist_order(playlist_id: int) -> str:
+    """Orden SQL: el de agregado a la playlist."""
+    return (
+        "(SELECT position FROM playlist_tracks "
+        f"WHERE playlist_id = {int(playlist_id)} AND track_id = tracks.id)"
+    )
 
 
 def build_smart(spec: dict) -> tuple[str, list, str, int]:
@@ -231,6 +257,64 @@ class Database:
             self.conn.execute(
                 "DELETE FROM smart_playlists WHERE id = ? AND builtin = 0", (smart_id,)
             )
+
+
+    # --- playlists manuales -----------------------------------------------
+    def playlists(self) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT p.id, p.name, COUNT(t.id) AS n, COALESCE(SUM(t.duration), 0) AS duration, "
+            "COALESCE(MAX(t.art), '') AS art "
+            "FROM playlists p "
+            "LEFT JOIN playlist_tracks pt ON pt.playlist_id = p.id "
+            "LEFT JOIN tracks t ON t.id = pt.track_id "
+            "GROUP BY p.id ORDER BY p.name COLLATE NOCASE"
+        )
+        return [dict(r) for r in rows]
+
+    def add_playlist(self, name: str) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO playlists(name, created_at) VALUES (?, ?)", (name, time.time())
+            )
+        return int(cur.lastrowid)
+
+    def rename_playlist(self, playlist_id: int, name: str):
+        with self.conn:
+            self.conn.execute("UPDATE playlists SET name = ? WHERE id = ?", (name, playlist_id))
+
+    def delete_playlist(self, playlist_id: int):
+        with self.conn:
+            self.conn.execute("DELETE FROM playlist_tracks WHERE playlist_id = ?", (playlist_id,))
+            self.conn.execute("DELETE FROM playlists WHERE id = ?", (playlist_id,))
+
+    def add_to_playlist(self, playlist_id: int, track_ids: list[int]) -> int:
+        """Agrega canciones al final de la playlist. Las que ya estaban se ignoran. Devuelve cuántas agregó."""
+        added = 0
+        with self.conn:
+            last = self.conn.execute(
+                "SELECT COALESCE(MAX(position), -1) FROM playlist_tracks WHERE playlist_id = ?",
+                (playlist_id,),
+            ).fetchone()[0]
+            for track_id in track_ids:
+                cur = self.conn.execute(
+                    "INSERT OR IGNORE INTO playlist_tracks(playlist_id, track_id, position) "
+                    "VALUES (?, ?, ?)",
+                    (playlist_id, track_id, last + 1 + added),
+                )
+                added += cur.rowcount
+        return added
+
+    def remove_from_playlist(self, playlist_id: int, track_id: int):
+        with self.conn:
+            self.conn.execute(
+                "DELETE FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?",
+                (playlist_id, track_id),
+            )
+
+    def playlist_tracks(self, playlist_id: int) -> list[dict]:
+        """Las canciones de una playlist, en el orden en que se agregaron."""
+        return self.tracks(PLAYLIST_MEMBERS, (playlist_id,), playlist_order(playlist_id))
+
 
     # --- escrituras puntuales -----------------------------------------
     def register_play(self, track_id: int) -> int:
