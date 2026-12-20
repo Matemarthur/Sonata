@@ -6,7 +6,7 @@ import random
 
 from PySide6.QtCore import Property, QObject, QStandardPaths, QUrl, Signal, Slot
 
-from .db import ORDERABLE, Database, build_order, build_smart
+from .db import ORDERABLE, PLAYLIST_MEMBERS, Database, build_order, build_smart, playlist_order
 from .models import DictListModel
 from .player import TRACK_FIELDS, Player
 from .scanner import ScanThread
@@ -18,6 +18,7 @@ ALBUM_FIELDS = ["album", "artist", "art", "n", "year", "duration"]
 ARTIST_FIELDS = ["artist", "art", "n", "albums"]
 GENRE_FIELDS = ["genre", "art", "n", "artists"]
 SMART_FIELDS = ["id", "name", "icon", "builtin"]
+PLAYLIST_FIELDS = ["id", "name", "art", "n", "duration"]
 
 SMART_FIELD_COLUMNS = {
     "genre": "genre", "artist": "artist", "album": "album", "title": "title",
@@ -73,6 +74,7 @@ class Library(QObject):
         self._artists = DictListModel(ARTIST_FIELDS, self)
         self._genres = DictListModel(GENRE_FIELDS, self)
         self._smart = DictListModel(SMART_FIELDS, self)
+        self._playlists = DictListModel(PLAYLIST_FIELDS, self)
 
         self._section = "songs"
         self._smart_id = 0
@@ -101,6 +103,7 @@ class Library(QObject):
     artistModel = Property(QObject, lambda self: self._artists, constant=True)
     genreModel = Property(QObject, lambda self: self._genres, constant=True)
     smartModel = Property(QObject, lambda self: self._smart, constant=True)
+    playlistModel = Property(QObject, lambda self: self._playlists, constant=True)
 
     # ----------------------------------------------------------- estado
     section = Property(str, lambda self: self._section, notify=sectionChanged)
@@ -257,6 +260,10 @@ class Library(QObject):
         elif self._section == "genres" and not self._detail:
             where, params = self._search_clause(["genre"])
             self._genres.setRows(_prep_art(self._db.genres(where, params)))
+        elif self._section == "playlists" and not self._detail:
+            words = self._search.lower().split()
+            rows = _prep_art(self._db.playlists())
+            self._playlists.setRows([r for r in rows if all(w in r["name"].lower() for w in words)])
         else:
             rows = self._query_tracks(search_where, search_params)
             self._tracks.setRows(_prep_tracks(rows))
@@ -291,6 +298,11 @@ class Library(QObject):
         elif kind == "genre":
             where += " AND genre = ?"
             params.append(self._detail["genre"])
+        elif kind == "playlist":
+            where += " AND " + PLAYLIST_MEMBERS
+            params.append(self._detail["id"])
+            if not self._sort_field:
+                order = playlist_order(self._detail["id"])
         elif not self._sort_field:
             order = build_order("title", True)
         return self._db.tracks(where, params, order, limit)
@@ -318,6 +330,8 @@ class Library(QObject):
             self._stats = plural("count.artists", self._artists.count)
         elif self._section == "genres" and not self._detail:
             self._stats = plural("count.genres", self._genres.count)
+        elif self._section == "playlists" and not self._detail:
+            self._stats = plural("count.playlists", self._playlists.count)
         else:
             rows = self._tracks.rows()
             if not rows:
@@ -601,3 +615,58 @@ class Library(QObject):
         self._reload_smart()
         if self._section == "smart" and self._smart_id == smart_id:
             self.setSection("songs")
+
+                # ----------------------------------------------------------- playlists manuales
+    def _playlist_name_taken(self, name: str, ignore_id: int = 0) -> bool:
+        wanted = name.casefold()
+        return any(
+            p["name"].casefold() == wanted and p["id"] != ignore_id for p in self._db.playlists()
+        )
+
+    @Slot(int)
+    def openPlaylist(self, playlist_id: int):
+        info = next((p for p in self._db.playlists() if p["id"] == playlist_id), None)
+        if info is None:
+            return
+        if self._section != "playlists":
+            self._reset_view("playlists")
+        self._open_detail({
+            "kind": "playlist", "id": playlist_id, "title": info["name"],
+            "art": _art_url(info["art"]), "year": 0, "n": info["n"],
+        })
+
+    @Slot(str, result=bool)
+    def createPlaylist(self, name):
+        name = name.strip()
+        if not name:
+            self.toast.emit(self._i18n.t("pl.err_name"))
+            return False
+        if self._playlist_name_taken(name):
+            self.toast.emit(self._i18n.t("pl.err_exists"))
+            return False
+        self.openPlaylist(self._db.add_playlist(name))
+        return True
+
+    @Slot(int, str, result=bool)
+    def renamePlaylist(self, playlist_id, name):
+        name = name.strip()
+        if not name:
+            self.toast.emit(self._i18n.t("pl.err_name"))
+            return False
+        if self._playlist_name_taken(name, playlist_id):
+            self.toast.emit(self._i18n.t("pl.err_exists"))
+            return False
+        self._db.rename_playlist(playlist_id, name)
+        if self._detail.get("kind") == "playlist" and self._detail.get("id") == playlist_id:
+            self._detail = {**self._detail, "title": name}
+            self.detailChanged.emit()
+        self.refresh()
+        return True
+
+    @Slot(int)
+    def deletePlaylist(self, playlist_id: int):
+        self._db.delete_playlist(playlist_id)
+        if self._detail.get("kind") == "playlist" and self._detail.get("id") == playlist_id:
+            self.back()
+        else:
+            self.refresh()
