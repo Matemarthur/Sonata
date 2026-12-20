@@ -245,7 +245,7 @@ Item {
                 required property int index
 
                 readonly property bool isCurrent: player.currentTrack.id === model.id
-                readonly property bool hot: rowMouse.containsMouse || favBtn.hovered
+                readonly property bool hot: rowMouse.containsMouse || favBtn.hovered || playMouse.containsMouse
 
                 width: list.width
                 height: 34
@@ -303,10 +303,25 @@ Item {
                             anchors.leftMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
                             visible: row.isCurrent || row.hot
-                            name: row.isCurrent ? (player.playing ? "volume" : "pause") : "play"
+                            name: row.isCurrent
+                            ? (playMouse.containsMouse ? (player.playing ? "pause" : "play") : "volume")
+                            : "play"
                             size: 16
                             color: row.isCurrent ? Theme.accent : Theme.textDim
                         }
+
+                        MouseArea {
+                            id: playMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.selectedIndex = row.index
+                                row.isCurrent ? player.togglePlay() : library.playRow(row.index)
+                            }
+                            onDoubleClicked: {}
+                        }
+
                     }
 
                     Item {
