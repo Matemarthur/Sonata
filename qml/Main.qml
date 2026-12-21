@@ -146,6 +146,7 @@ ApplicationWindow {
                 y: win.nowPlaying ? 0 : parent.height
                 visible: y < parent.height
                 onCloseRequested: win.nowPlaying = false
+                onAddToPlaylistRequested: function (trackId) { playlistPicker.openFor(trackId) }
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
                 // la animación del espectro solo corre cuando se ve

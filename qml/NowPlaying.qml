@@ -10,6 +10,7 @@ Item {
     readonly property color accent: (prefs.coverAccent && player.hasCoverAccent) ? player.accent : Theme.accent
 
     signal closeRequested()
+    signal addToPlaylistRequested(int trackId)
 
     // --- fondo: portada difuminada (reescalada desde una miniatura) ------------------
     Rectangle { anchors.fill: parent; color: Theme.npBg }
@@ -132,6 +133,13 @@ Item {
                     activeColor: root.accent
                     tip: Tr.t("tb.favorite")
                     onClicked: library.toggleCurrentFavorite()
+                }
+
+                IconButton {
+                    icon: "add"
+                    iconSize: 22
+                    tip: Tr.t("menu.add_playlist")
+                    onClicked: root.addToPlaylistRequested(root.t.id)
                 }
 
                 Rectangle {
