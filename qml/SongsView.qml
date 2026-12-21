@@ -280,6 +280,14 @@ Item {
                                         { sep: true },
                                         { id: "delete", label: Tr.t("menu.delete"), icon: "trash" }
                             ]
+
+                            if (root.detail.kind === "playlist") {
+                                var items = menu.entries.slice()
+                                var at = items.findIndex(function (e) { return e.id === "playlist" })
+                                items.splice(at + 1, 0, { id: "remove", label: Tr.t("pl.remove"), icon: "trash" })
+                                menu.entries = items
+                            }
+
                             menu.openAt(p.x, p.y)
                         }
                     }
@@ -435,7 +443,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: library.hasLibrary
-                  ? (library.search !== "" ? Tr.t("songs.no_results", library.search) : Tr.t("songs.empty_here"))
+                 ? (library.search !== "" ? Tr.t("songs.no_results", library.search) : (root.detail.kind === "playlist" ? Tr.t("pl.empty_detail") : Tr.t("songs.empty_here")))
                   : Tr.t("songs.empty_library")
             color: Theme.text
             font.pixelSize: 18
@@ -484,6 +492,7 @@ Item {
             else if (id === "next") library.playNextRow(row)
             else if (id === "queue") library.enqueueRow(row)
             else if (id === "playlist") root.addToPlaylistRequested(library.trackIdAt(row))
+            else if (id === "remove") library.removeFromPlaylistRow(row)
             else if (id === "fav") library.toggleFavoriteRow(row)
             else if (id === "info") infoDialog.openFor(row)
             else if (id === "delete") deleteDialog.askFor(row)

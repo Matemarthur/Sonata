@@ -146,6 +146,8 @@
  "pl.new_item": "New playlist…",
  "pl.added": "Added to “{0}”",
  "pl.already": "Already in “{0}”",
+ "pl.remove": "Remove from this playlist",
+ "pl.empty_detail": "This playlist is empty. Add songs with right click → Add to playlist…",
  "field.genre": "Genre",
  "field.artist": "Artist",
  "field.album": "Album",

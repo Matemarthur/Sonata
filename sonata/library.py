@@ -692,6 +692,18 @@ class Library(QObject):
         if self._section == "playlists":
             self.refresh()
 
+
+    @Slot(int)
+    def removeFromPlaylistRow(self, index: int):
+        """Quita la canción de esa fila de la playlist que está abierta."""
+        if self._detail.get("kind") != "playlist":
+            return
+        track_id = self.trackIdAt(index)
+        if track_id <= 0:
+            return
+        self._db.remove_from_playlist(self._detail["id"], track_id)
+        self.refresh()
+
     @Slot(str, int, result=bool)
     def createPlaylistWith(self, name, track_id):
         """Crea una playlist y le agrega una canción, sin cambiar de pantalla."""
