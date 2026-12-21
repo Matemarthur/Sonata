@@ -7,6 +7,7 @@ Item {
 
     signal addFolderRequested()
     signal addToPlaylistRequested(int trackId)
+    signal renamePlaylistRequested(int playlistId, string name)
 
     readonly property var detail: library.detail
     readonly property bool inDetail: detail.kind !== undefined
@@ -197,7 +198,24 @@ Item {
                     Row {
                         spacing: 10
                         PillButton { text: Tr.t("songs.play"); icon: "play"; accent: true; onClicked: library.playAll(false) }
-                        PillButton { text: Tr.t("songs.shuffle"); icon: "shuffle"; onClicked: library.playAll(true) }
+                        PillButton { text: Tr.t("songs.shuffle"); icon: "shuffle"; onClicked: library.playAll(true)}
+                        IconButton {
+                                visible: root.detail.kind === "playlist"
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: "edit"
+                                iconSize: 20
+                                tip: Tr.t("pl.rename")
+                                onClicked: root.renamePlaylistRequested(root.detail.id, root.detail.title)
+                            }
+                            IconButton {
+                                visible: root.detail.kind === "playlist"
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: "trash"
+                                iconSize: 20
+                                tip: Tr.t("pl.delete")
+                                onClicked: deletePlaylistDialog.open()
+
+                        }
                     }
                 }
             }
@@ -510,6 +528,14 @@ Item {
             open()
         }
         onConfirmed: library.deleteTrack(row)
+    }
+    ConfirmDialog {
+        id: deletePlaylistDialog
+        danger: true
+        title: Tr.t("pl.delete_title")
+        confirmText: Tr.t("pl.delete")
+        text: Tr.t("pl.delete_text", root.detail.title || "")
+        onConfirmed: library.deletePlaylist(root.detail.id)
     }
     TrackInfoDialog { id: infoDialog }
 }

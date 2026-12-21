@@ -39,12 +39,16 @@ ApplicationWindow {
     PlaylistDialog {
         id: playlistDialog
         objectName: "playlistDialog"
-        title: Tr.t("pl.new")
-        confirmText: Tr.t("pl.create")
+        title: renameId > 0 ? Tr.t("pl.rename") : Tr.t("pl.new")
+        confirmText: renameId > 0 ? Tr.t("info.save") : Tr.t("pl.create")
         onSubmitted: function (name) {
-            var ok = playlistDialog.forTrack > 0
-            ? library.createPlaylistWith(name, playlistDialog.forTrack)
-            : library.createPlaylist(name)
+            var ok
+            if (playlistDialog.renameId > 0)
+                ok = library.renamePlaylist(playlistDialog.renameId, name)
+                else if (playlistDialog.forTrack > 0)
+                    ok = library.createPlaylistWith(name, playlistDialog.forTrack)
+                    else
+                        ok = library.createPlaylist(name)
             if (ok) playlistDialog.close()
         }
     }
@@ -183,6 +187,7 @@ ApplicationWindow {
         SongsView {
             onAddFolderRequested: win.openFolderDialog()
             onAddToPlaylistRequested: function (trackId) { playlistPicker.openFor(trackId) }
+            onRenamePlaylistRequested: function (id, name) { playlistDialog.openRename(id, name) }
         }
     }
     Component { id: albumsComp; AlbumsView {} }

@@ -9,11 +9,24 @@ Popup {
     property string confirmText: ""
     // id de la canción que se agregará a la playlist nueva (0 = solo crear la playlist)
     property int forTrack: 0
+    // id de la playlist que se renombra (0 = crear una nueva) y nombre con el que se abre el campo
+    property int renameId: 0
+    property string initialText: ""
 
     signal submitted(string name)
 
     function openFor(trackId) {
         forTrack = trackId
+            renameId = 0
+            initialText = ""
+            open()
+    }
+
+
+    function openRename(playlistId, name) {
+        forTrack = 0
+            renameId = playlistId
+            initialText = name
             open()
     }
 
@@ -24,7 +37,7 @@ Popup {
     padding: 24
     closePolicy: Popup.CloseOnEscape
 
-    onAboutToShow: nameField.clear()
+    onAboutToShow: { nameField.clear(); nameField.text = root.initialText }
     onOpened: nameField.focusInput()
 
     background: Rectangle { radius: 14; color: Theme.dialog; border.color: Theme.border }
