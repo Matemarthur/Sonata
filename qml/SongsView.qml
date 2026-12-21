@@ -6,6 +6,7 @@ Item {
     id: root
 
     signal addFolderRequested()
+    signal addToPlaylistRequested(int trackId)
 
     readonly property var detail: library.detail
     readonly property bool inDetail: detail.kind !== undefined
@@ -24,11 +25,15 @@ Item {
             return Tr.p("count.albums", d.albums) + "  ·  " + Tr.p("count.songs", d.n)
         if (d.kind === "genre")
             return Tr.p("count.songs", d.n)
+        if (d.kind === "playlist")
+                return library.statsText
         return ""
     }
 
     function backLabel() {
         var k = detail.kind
+        if (k === "playlist")
+            return Tr.t("nav.playlists")
         return k === "album" ? Tr.t("nav.albums") : (k === "artist" ? Tr.t("nav.artists") : Tr.t("nav.genres"))
     }
 
@@ -267,6 +272,7 @@ Item {
                                 { id: "play", label: Tr.t("menu.play"), icon: "play" },
                                 { id: "next", label: Tr.t("menu.play_next"), icon: "next" },
                                 { id: "queue", label: Tr.t("menu.queue"), icon: "queue" },
+                                { id: "playlist", label: Tr.t("menu.add_playlist"), icon: "add" },
                                 { sep: true },
                                 { id: "info", label: Tr.t("menu.info"), icon: "edit" },
                                 { id: "fav", icon: row.model.favorite ? "heart-outline" : "heart",
@@ -477,6 +483,7 @@ Item {
             if (id === "play") library.playRow(row)
             else if (id === "next") library.playNextRow(row)
             else if (id === "queue") library.enqueueRow(row)
+            else if (id === "playlist") root.addToPlaylistRequested(library.trackIdAt(row))
             else if (id === "fav") library.toggleFavoriteRow(row)
             else if (id === "info") infoDialog.openFor(row)
             else if (id === "delete") deleteDialog.askFor(row)

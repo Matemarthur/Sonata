@@ -11,7 +11,9 @@ Item {
     property string emptyText: ""
     property var describe: function (m) { return "" }
     property var displayName: function (v) { return v }
-    signal opened(string name)
+    property string actionText: ""
+    signal opened(string name, var model)
+    signal actionTriggered()
 
     readonly property int pad: 28
 
@@ -44,6 +46,19 @@ Item {
                     font.pixelSize: 13
                 }
             }
+
+
+            PillButton {
+                visible: root.actionText !== "" && (list.count > 0 || library.search !== "")
+                anchors.right: parent.right
+                anchors.rightMargin: root.pad
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.actionText
+                icon: "add"
+                accent: true
+                onClicked: root.actionTriggered()
+            }
+
         }
 
         delegate: Rectangle {
@@ -92,7 +107,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.opened(row.model[root.nameField])
+                onClicked: root.opened(row.model[root.nameField], row.model)
             }
         }
     }
@@ -109,6 +124,14 @@ Item {
             color: Theme.text
             font.pixelSize: 17
             font.weight: Font.DemiBold
+        }
+        PillButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.actionText !== "" && library.search === ""
+            text: root.actionText
+            icon: "add"
+            accent: true
+            onClicked: root.actionTriggered()
         }
     }
 }

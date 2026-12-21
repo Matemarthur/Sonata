@@ -36,6 +36,24 @@ ApplicationWindow {
 
     SmartDialog { id: smartDialog; objectName: "smartDialog" }
 
+    PlaylistDialog {
+        id: playlistDialog
+        objectName: "playlistDialog"
+        title: Tr.t("pl.new")
+        confirmText: Tr.t("pl.create")
+        onSubmitted: function (name) {
+            var ok = playlistDialog.forTrack > 0
+            ? library.createPlaylistWith(name, playlistDialog.forTrack)
+            : library.createPlaylist(name)
+            if (ok) playlistDialog.close()
+        }
+    }
+    PlaylistPicker {
+        id: playlistPicker
+        objectName: "playlistPicker"
+        onNewRequested: function (trackId) { playlistDialog.openFor(trackId) }
+    }
+
     Connections {
         target: library
         function onToast(text) { toast.show(text) }
@@ -53,7 +71,7 @@ ApplicationWindow {
     // atajos de teclado
     Shortcut {
         sequence: "Space"
-        enabled: !topBar.searchFocused && !smartDialog.visible
+        enabled: !topBar.searchFocused && !smartDialog.visible && !playlistDialog.visible
         onActivated: player.togglePlay()
     }
     Shortcut { sequence: "Ctrl+F"; onActivated: topBar.focusSearch() }
@@ -112,6 +130,7 @@ ApplicationWindow {
                             if (s === "albums" && !inDetail) return albumsComp
                             if (s === "artists" && !inDetail) return artistsComp
                             if (s === "genres" && !inDetail) return genresComp
+                            if (s === "playlists" && !inDetail) return playlistsComp
                             return songsComp
                         }
                     }
@@ -158,7 +177,13 @@ ApplicationWindow {
         y: parent.height - 28 - 64
     }
 
-    Component { id: songsComp; SongsView { onAddFolderRequested: win.openFolderDialog() } }
+    Component {
+        id: songsComp
+        SongsView {
+            onAddFolderRequested: win.openFolderDialog()
+            onAddToPlaylistRequested: function (trackId) { playlistPicker.openFor(trackId) }
+        }
+    }
     Component { id: albumsComp; AlbumsView {} }
     Component {
         id: artistsComp
@@ -185,4 +210,20 @@ ApplicationWindow {
             onOpened: function (name) { library.openGenre(name) }
         }
     }
+
+    Component {
+        id: playlistsComp
+        CollectionList {
+            title: Tr.t("nav.playlists")
+            listModel: library.playlistModel
+            nameField: "name"
+            iconName: "queue"
+            emptyText: Tr.t("pl.empty")
+            actionText: Tr.t("pl.new")
+            describe: function (m) { return Tr.p("count.songs", m.n) }
+            onOpened: function (name, m) { library.openPlaylist(m.id) }
+            onActionTriggered: playlistDialog.openFor(0)
+        }
+    }
+
 }

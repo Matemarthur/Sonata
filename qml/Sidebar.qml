@@ -125,6 +125,13 @@ Rectangle {
             onClicked: library.setSection("genres")
         }
 
+        SideItem {
+            icon: "queue"
+            label: Tr.t("nav.playlists")
+            selected: library.section === "playlists"
+            onClicked: library.setSection("playlists")
+        }
+
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 14

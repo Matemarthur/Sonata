@@ -375,6 +375,12 @@ class Library(QObject):
         if 0 <= index < len(rows):
             self._player.enqueue([rows[index]])
 
+    @Slot(int, result=int)
+    def trackIdAt(self, index: int):
+        """Id de la canción de la fila `index` (0 si no existe)."""
+        rows = self._tracks.rows()
+        return rows[index]["id"] if 0 <= index < len(rows) else 0
+
     @Slot(int)
     def playNextRow(self, index: int):
         rows = self._tracks.rows()
@@ -670,3 +676,31 @@ class Library(QObject):
             self.back()
         else:
             self.refresh()
+
+    @Slot(result="QVariantList")
+    def playlistChoices(self):
+        """Todas las playlists manuales, para el selector de 'Agregar a playlist'."""
+        return [{"id": p["id"], "name": p["name"], "n": p["n"]} for p in self._db.playlists()]
+
+    @Slot(int, int)
+    def addToPlaylist(self, playlist_id: int, track_id: int):
+        info = next((p for p in self._db.playlists() if p["id"] == playlist_id), None)
+        if info is None or track_id <= 0:
+            return
+        added = self._db.add_to_playlist(playlist_id, [track_id])
+        self.toast.emit(self._i18n.t("pl.added" if added else "pl.already", info["name"]))
+        if self._section == "playlists":
+            self.refresh()
+
+    @Slot(str, int, result=bool)
+    def createPlaylistWith(self, name, track_id):
+        """Crea una playlist y le agrega una canción, sin cambiar de pantalla."""
+        name = name.strip()
+        if not name:
+            self.toast.emit(self._i18n.t("pl.err_name"))
+            return False
+        if self._playlist_name_taken(name):
+            self.toast.emit(self._i18n.t("pl.err_exists"))
+            return False
+        self.addToPlaylist(self._db.add_playlist(name), track_id)
+        return True
